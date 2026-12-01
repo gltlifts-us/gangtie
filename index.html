@@ -2,6 +2,7 @@
 <html lang="zh">
 <head>
 <script src="peerjs.min.js"></script>
+<script src="turn.js"></script>
 <script src="adapter.js"></script>
 
 <meta charset="utf-8">
@@ -1610,7 +1611,7 @@ function netUI(){const box=document.getElementById('netBox');if(!box)return;if(!
   $('netHost').onclick=async()=>{initAudio();netReset();const code=String(1000+(Math.random()*9000|0));NET.role='host';netStat('正在开房间…');
     try{await netOpen(code);netStat('房间号：'+code+'　让另外 '+NET.need+' 个人打开这个游戏，输入房间号点“加入”（'+(NET.coop?'大家一队打电脑':'互相对打')+'）。人齐了自动开始…')}catch(e){netStat('开房间失败，请稍后再试');NET.role=null}};
   $('netJoin').onclick=async()=>{initAudio();const code=($('netCode').value||'').trim();if(!/^\d{4}$/.test(code)){netStat('请输入 4 位房间号');return}netReset();NET.role='guest';NET.tok=Math.random().toString(36).slice(2,12);netStat('正在加入房间 '+code+'…');
-    try{await netOpen(code);netStat('已进入房间 '+code+'，等人到齐就自动开始…（房主要停在开始画面，房间号要一样）');let n=0;clearInterval(NET.helloT);const hi=()=>{if(NET.on||++n>80){clearInterval(NET.helloT);if(!NET.on)netStat('等了很久还没开始：看看房间号对不对，或者人还没到齐');return}nEmit('hello',{fac:CFG.fac,tok:NET.tok})};hi();NET.helloT=setInterval(hi,1500)}catch(e){netStat('加入失败，请稍后再试');NET.role=null}}}
+    try{await netOpen(code);netStat('找到房间 '+code+' 了，正在连接房主…');let n=0;clearInterval(NET.helloT);const hi=()=>{if(NET.on||++n>80){clearInterval(NET.helloT);if(!NET.on)netStat('等了很久还没开始：看看房间号对不对，或者人还没到齐');return}nEmit('hello',{fac:CFG.fac,tok:NET.tok})};hi();NET.helloT=setInterval(hi,1500)}catch(e){netStat('加入失败，请稍后再试');NET.role=null}}}
 (async()=>{try{if(window.claude&&claude.use)roomNS=await claude.use('room')}catch(e){roomNS=null}netUI()})();
 
 visFire=eval('('+fire.toString().replace(/applyDmg\(/g,'noDmg(').replace(/^function\s+fire/,'function')+')');
