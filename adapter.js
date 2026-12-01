@@ -23,7 +23,11 @@
       if(t==='unavailable-id'||t==='network'||t==='server-error'||t==='socket-error'||t==='browser-incompatible'||t==='ssl-unavailable'){if(!room._ok){reject(err);return}}console.warn('peer error',t)});
     peer.on('disconnected',()=>{if(!dead)try{peer.reconnect()}catch(e){}});
     const room={name,_ok:false,
-      emit:async(topic,data)=>{const m={topic,data};if(isHost){for(const c of conns.values())if(c.open)try{c.send(m)}catch(e){}}else if(host&&host.open)try{host.send(m)}catch(e){}},
+      emit:async(topic,data)=>{const m={topic,data};const snap=topic==='u'||topic==='b'||(topic==='m'&&!(data&&data.run===0));
+        const busy=c=>{try{return c.dataChannel&&c.dataChannel.bufferedAmount>(topic==='m'?96000:32000)}catch(e){return false}};
+        if(isHost){let tgt=null;try{if(data&&data.to&&NET.G&&NET.G[data.to]&&NET.G[data.to].peer)tgt=NET.G[data.to].peer}catch(e){}
+          for(const c of conns.values()){if(!c.open||(tgt&&c.peer!==tgt))continue;if(snap&&busy(c)){room.skipped=(room.skipped||0)+1;continue}try{c.send(m)}catch(e){}}}
+        else if(host&&host.open)try{host.send(m)}catch(e){}},
       on:(t,f)=>{(L[t]=L[t]||[]).push(f);return()=>{L[t]=(L[t]||[]).filter(x=>x!==f)}},
       onPeers:f=>{P.push(f);return()=>{}},presence:async()=>{},peers:()=>[],connected:()=>!peer.disconnected,onConnection:()=>()=>{},
       leave:async()=>{dead=true;clearTimeout(timer);try{peer.destroy()}catch(e){}}};

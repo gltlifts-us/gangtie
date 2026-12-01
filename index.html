@@ -3,7 +3,7 @@
 <head>
 <script src="peerjs.min.js"></script>
 <script src="turn.js?v=2"></script>
-<script src="adapter.js?v=2"></script>
+<script src="adapter.js?v=3"></script>
 
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
@@ -189,7 +189,7 @@ kbd{background:#33435a;border:1px solid #fff3;border-bottom-width:2px;border-rad
 const cv=document.getElementById('c'),ctx=cv.getContext('2d');
 const mm=document.getElementById('mm'),mx=mm.getContext('2d');
 let W=3000,H=2000;
-let DPR=Math.min(2,window.devicePixelRatio||1),VW=0,VH=0,Z=1,ZB=1,PR=0,PB=0,touchUI=false;
+let DPR=Math.min(matchMedia('(pointer:coarse)').matches?1.5:2,window.devicePixelRatio||1),VW=0,VH=0,Z=1,ZB=1,PR=0,PB=0,touchUI=false;
 const PCOL=[['#3a86ff','#1d4590','#9cc3ff','蓝'],['#e63946','#8a1e28','#ff9aa2','红'],['#2fb34a','#16642a','#9be7a8','绿'],['#9b5de5','#4d2a7a','#d3b5ff','紫'],['#f77f00','#8a4500','#ffc27a','橙'],['#00b4d8','#035f73','#90e0ef','青'],['#ff5d8f','#8f2049','#ffb3c9','粉'],['#c9a227','#6b5410','#f0dc8a','金']];
 const rand=(a,b)=>a+Math.random()*(b-a);
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
