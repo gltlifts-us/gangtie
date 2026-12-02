@@ -318,7 +318,7 @@ function os(out,t0,dur,type,f0,f1,v0,att=.003,rel){const o=AC.createOscillator()
 const SNDGAP={mg:.06,snipe:.12,shell:.07,rocket:.09,boom:.06,big:.12,flak:.08,fire:.12,laser:.09,ui:.04,build:.25,rank:.4,alert:2.5,plane:1,sat:2,coin:.25,dig:.3,unit:.3};
 function snd(k,x,y){if(!soundOn||!AC||AC.state!=='running')return;let pan=0,vol=1;
   if(x!==undefined){if(!onScreen(x,y,250))return;const cx=cam.x+(VW-PR)/Z/2,cy=cam.y+VH/Z/2,hw=(VW-PR)/Z/2;pan=Math.max(-1,Math.min(1,(x-cx)/hw))*.75;const d=Math.hypot(x-cx,y-cy);vol=1-Math.min(1,d/(hw*1.6))*.55}
-  const t=AC.currentTime;if(sndLast[k]&&t-sndLast[k]<(SNDGAP[k]||.05))return;sndLast[k]=t;const r=rand(.9,1.1);
+  const t=AC.currentTime;if(sndLast[k]&&t-sndLast[k]<(SNDGAP[k]||.05))return;if(t-(snd.gt||0)>.5){snd.gt=t;snd.gn=0}if(++snd.gn>(touchUI?6:9))return;sndLast[k]=t;const r=rand(.9,1.1);
   switch(k){
     case 'mg':{const o=chain(.55*vol,pan,.06);nz(o,t,.07,'bandpass',2400*r,900,.55,1.1);os(o,t,.04,'square',170*r,80,.07);nz(o,t+.09,.05,'bandpass',2200*r,900,.3,1.1);break}
     case 'snipe':{const o=chain(.6*vol,pan,.35);nz(o,t,.14,'bandpass',3200,700,.6,.8);os(o,t,.18,'triangle',1100,180,.12);break}
@@ -1420,23 +1420,26 @@ hpBar=function(e,yoff=0){const w=Math.max(22,e.s*1.8),p=Math.max(0,Math.min(1,e.
   ctx.fillStyle=p>.5?grad(0,y,0,y+4,'#9cf58a','#35b84a'):p>.25?grad(0,y,0,y+4,'#ffe08a','#e8a020'):grad(0,y,0,y+4,'#ff9a8a','#e03a2a');rr(x,y,Math.max(2,w*p),3.5,2);ctx.fill();
   ctx.fillStyle='rgba(255,255,255,.35)';ctx.fillRect(x+1,y,Math.max(0,w*p-2),1)};
 // ---- 地面质感 + 水面 ----
-let wmask=null,wbuf=null,wbx=null,cpat=null,hasWater=false;
+let wmask=null,wbuf=null,wbx=null,cpat=null,hasWater=false;GFX.wo=null;
 function gfxGround(){let sd=1234567;const R=()=>{sd=(sd*1103515245+12345)&0x7fffffff;return sd/0x7fffffff};
   const g=gctx;const n=mkSpr(128,128,(c,w,h)=>{const d=c.createImageData(w,h);for(let i=0;i<w*h;i++){const v=128+(R()-.5)*150;d.data[i*4]=d.data[i*4+1]=d.data[i*4+2]=v;d.data[i*4+3]=62}c.putImageData(d,0,0)});
   try{g.save();g.globalCompositeOperation='overlay';g.fillStyle=g.createPattern(n,'repeat');g.fillRect(0,0,W,H);g.scale(7,7);g.globalAlpha=.8;g.fillRect(0,0,W/7,H/7);g.restore();
     g.save();g.globalCompositeOperation='soft-light';const cnt=Math.round(W*H/90000);for(let i=0;i<cnt;i++){const x=R()*W,y=R()*H,r=90+R()*240;const lg=g.createRadialGradient(x,y,0,x,y,r);const c=R()<.5?'255,250,225':'0,10,25';lg.addColorStop(0,`rgba(${c},${.1+R()*.16})`);lg.addColorStop(1,`rgba(${c},0)`);g.fillStyle=lg;g.fillRect(x-r,y-r,r*2,r*2)}g.restore()}catch(e){try{g.restore()}catch(_){}}
   try{g.save();g.globalCompositeOperation='soft-light';const lg=g.createLinearGradient(0,0,W,H);lg.addColorStop(0,'rgba(255,225,170,.22)');lg.addColorStop(.5,'rgba(128,128,128,0)');lg.addColorStop(1,'rgba(40,60,130,.22)');g.fillStyle=lg;g.fillRect(0,0,W,H);g.restore()}catch(e){}
   const wat=obs.filter(o=>o.kind==='water');hasWater=wat.length>0&&!theme.ice;if(!hasWater){wmask=null;return}
-  const S=4;wmask=mkSpr(Math.ceil(W/S),Math.ceil(H/S),c=>{c.fillStyle='#fff';for(const o of wat){c.beginPath();c.arc(o.x/S,o.y/S,Math.max(1,(o.r-3)/S),0,7);c.fill()}c.globalCompositeOperation='destination-out';for(const b of bridges){c.save();c.translate(b.x/S,b.y/S);c.rotate(b.a);c.fillRect(-82/S,-36/S,164/S,68/S);c.restore()}});
+  const S=4;GFX.wo=null;wmask=mkSpr(Math.ceil(W/S),Math.ceil(H/S),c=>{c.fillStyle='#fff';for(const o of wat){c.beginPath();c.arc(o.x/S,o.y/S,Math.max(1,(o.r-3)/S),0,7);c.fill()}c.globalCompositeOperation='destination-out';for(const b of bridges){c.save();c.translate(b.x/S,b.y/S);c.rotate(b.a);c.fillRect(-82/S,-36/S,164/S,68/S);c.restore()}});
   if(!cpat){const t=mkSpr(256,256,c=>{c.lineCap='round';for(let i=0;i<46;i++){const x=R()*256,y=R()*256,l=18+R()*46,a=(R()-.5)*.9;c.strokeStyle=`rgba(255,255,255,${.25+R()*.55})`;c.lineWidth=.8+R()*1.8;for(const ox of[-256,0,256])for(const oy of[-256,0,256]){c.beginPath();c.moveTo(x+ox,y+oy);c.quadraticCurveTo(x+ox+l*.5,y+oy+Math.sin(a*3)*9,x+ox+l*Math.cos(a),y+oy+l*Math.sin(a));c.stroke()}}});
     wbuf=document.createElement('canvas');wbx=wbuf.getContext('2d');cpat=wbx.createPattern(t,'repeat')}}
-function gfxWater(k){if(!GFX.on||GFX.lite||!hasWater||!wmask||!cpat)return;const bw=Math.ceil(cv.width/3),bh=Math.ceil(cv.height/3);let fresh=false;if(wbuf.width!==bw||wbuf.height!==bh){wbuf.width=bw;wbuf.height=bh;fresh=true}
-  const ck=cam.x+','+cam.y+','+k;GFX.wf=(GFX.wf||0)+1;if(!fresh&&ck===GFX.wk&&GFX.wf%2){ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.globalCompositeOperation='lighter';ctx.globalAlpha=theme.lava?.3:.2;ctx.drawImage(wbuf,0,0,cv.width,cv.height);ctx.restore();return}GFX.wk=ck;
-  const g=wbx,kk=k/3,x0=cam.x-8,y0=cam.y-8,w=VW/Z+16,h=VH/Z+16;g.setTransform(1,0,0,1,0,0);g.globalCompositeOperation='source-over';g.globalAlpha=1;g.clearRect(0,0,bw,bh);g.setTransform(kk,0,0,kk,-cam.x*kk,-cam.y*kk);g.fillStyle=cpat;
-  const a=time*13,b=time*6;g.save();g.translate(a,b);g.fillRect(x0-a,y0-b,w,h);g.restore();
-  const c=time*8,d=time*10;g.save();g.translate(-c,d);g.scale(1.7,1.7);g.globalAlpha=.8;g.fillRect((x0+c)/1.7,(y0-d)/1.7,w/1.7,h/1.7);g.restore();
-  g.globalAlpha=1;g.globalCompositeOperation='destination-in';g.drawImage(wmask,0,0,W,H);
-  ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.globalCompositeOperation='lighter';ctx.globalAlpha=theme.lava?.3:.2;ctx.drawImage(wbuf,0,0,cv.width,cv.height);ctx.restore()}
+function gfxWater(k){if(!GFX.on||GFX.lite||!hasWater||!wmask||!cpat)return;
+  const touch=DPR<2,q=touch?4:3,kk=k/q,M=140,vx=cam.x,vy=cam.y,vw=VW/Z,vh=VH/Z;GFX.wf=(GFX.wf||0)+1;const W0=GFX.wo;
+  const need=!W0||W0.k!==k||vx<W0.x||vy<W0.y||vx+vw>W0.x+W0.w||vy+vh>W0.y+W0.h||GFX.wf%(touch?4:3)===0;
+  if(need){const x0=vx-M,y0=vy-M,w=vw+M*2,h=vh+M*2,bw=Math.ceil(w*kk),bh=Math.ceil(h*kk);if(wbuf.width!==bw||wbuf.height!==bh){wbuf.width=bw;wbuf.height=bh}
+    const g=wbx;g.setTransform(1,0,0,1,0,0);g.globalCompositeOperation='source-over';g.globalAlpha=1;g.clearRect(0,0,bw,bh);g.setTransform(kk,0,0,kk,-x0*kk,-y0*kk);g.fillStyle=cpat;
+    const a=time*13,b=time*6;g.save();g.translate(a,b);g.fillRect(x0-a,y0-b,w,h);g.restore();
+    const c=time*8,d=time*10;g.save();g.translate(-c,d);g.scale(1.7,1.7);g.globalAlpha=.8;g.fillRect((x0+c)/1.7,(y0-d)/1.7,w/1.7,h/1.7);g.restore();
+    g.globalAlpha=1;g.globalCompositeOperation='destination-in';const sx=W/wmask.width,sy=H/wmask.height;const mx=Math.max(0,x0/sx),my=Math.max(0,y0/sy),mw=Math.min(wmask.width-mx,w/sx),mh=Math.min(wmask.height-my,h/sy);
+    if(mw>0&&mh>0)g.drawImage(wmask,mx,my,mw,mh,mx*sx,my*sy,mw*sx,mh*sy);GFX.wo={x:x0,y:y0,w,h,k}}
+  const o=GFX.wo;ctx.save();ctx.globalCompositeOperation='lighter';ctx.globalAlpha=theme.lava?.3:.2;ctx.drawImage(wbuf,o.x,o.y,o.w,o.h);ctx.restore()}
 let gradeG=null,gradeK='';
 function gfxPost(){const key=VW+'x'+VH;if(gradeK!==key){gradeK=key;const lg=ctx.createLinearGradient(0,0,VW,VH);lg.addColorStop(0,'rgba(255,225,170,.2)');lg.addColorStop(.5,'rgba(128,128,128,0)');lg.addColorStop(1,'rgba(40,60,130,.2)');const vg=ctx.createRadialGradient(VW/2,VH/2,Math.min(VW,VH)*.45,VW/2,VH/2,Math.max(VW,VH)*.75);vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(0,0,0,.36)');gradeG=[lg,vg]}
   ctx.fillStyle=gradeG[1];ctx.fillRect(0,0,VW,VH);
@@ -1666,12 +1669,13 @@ function closeSaves(){document.getElementById('savep').classList.add('hide')}
 document.getElementById('saveClose').onclick=closeSaves;document.getElementById('saveBtn').onclick=()=>{if(!running){msg('现在没有正在玩的游戏');return}if(NET.on){msg('联网对战不能存档');return}openSaves('save')};document.getElementById('loadBtn').onclick=()=>{initAudio();openSaves('load')};
 {const el=document.getElementById('gfxOn');el.checked=GFX.on;el.onchange=()=>{GFX.on=el.checked;GFX.lite=false;GFX.slow=0;try{localStorage.setItem('gtfx_gfx',GFX.on?'1':'0')}catch(e){}}}
 let last=performance.now(),uiT=0;
-function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;
+function loop(now){if(GFX.half&&(GFX.flip=!GFX.flip)){requestAnimationFrame(loop);return}const t0=performance.now();const dt=Math.min(.05,(now-last)/1000);last=now;
   if(running&&!paused){const sp=750*dt/Z;if(keys['arrowleft'])cam.x-=sp;if(keys['arrowright'])cam.x+=sp;if(keys['arrowup'])cam.y-=sp;if(keys['arrowdown'])cam.y+=sp;
     if(VOL.edge&&!touchUI&&mouseIn&&!mouseD&&document.hasFocus()&&performance.now()-mMoveT<4000){const m=6;if(mpos.x<=m)cam.x-=sp;if(mpos.x>=VW-m)cam.x+=sp;if(mpos.y<=m)cam.y-=sp;if(mpos.y>=VH-m)cam.y+=sp}
     clampCam();if(NET.role==='guest'&&NET.on)guestUpdate(dt);else update(dt)}
   if(running&&NET.role==='host'&&NET.on&&NET.room)netHostTick(dt);
   if(ground&&PL.length)draw();uiT-=dt;if(uiT<=0){uiT=.2;updateUI()}
+  const w=performance.now()-t0;GFX.wt=GFX.wt?GFX.wt*.95+w*.05:w;if(touchUI&&running){if(!GFX.half&&GFX.wt>13)GFX.half=true;else if(GFX.half&&GFX.wt<6)GFX.half=false}else GFX.half=false;
   requestAnimationFrame(loop)}
 resize();
 // 开始界面背景：随便画一张地图
