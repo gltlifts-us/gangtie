@@ -3,7 +3,7 @@
 <head>
 <script src="peerjs.min.js"></script>
 <script src="turn.js?v=2"></script>
-<script src="adapter.js?v=3"></script>
+<script src="adapter.js?v=4"></script>
 
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
@@ -1587,7 +1587,7 @@ async function netOpen(code){if(!roomNS)throw new Error('no room');if(NET.room){
     netSendStart()});
   NET.room.on('start',m=>{if(m.sameTab||NET.role!=='guest'||NET.on)return;const d=m.data||{};if(!d.cfg||typeof d.seed!=='number'||!d.as||!Array.isArray(d.gf))return;const g=d.as[NET.tok]|0;if(g<1||g>d.gf.length)return;
     NET.peer=m.peer;NET.me=g;NET.sg=g;NET.coop=!!d.coop;NET.gfs=d.gf;NET.seed=d.seed;NET.cfg=d.cfg;netBegin();nEmit('ready',{tok:NET.tok})});
-  NET.room.on('ready',m=>{if(m.sameTab||NET.role!=='host'||!NET.on)return;const tok=m.data&&m.data.tok;const g=NET.gl.find(i=>NET.G[i].tok===tok);if(!g||NET.G[g].ready)return;NET.G[g].ready=true;NET.G[g].peer=m.peer;NET.G[g].here=true;NET.evs[g]=[];netRl();if(PL[g]&&PL[g].alive)PL[g].ai=false;
+  NET.room.on('ready',m=>{if(m.sameTab||NET.role!=='host'||!NET.on)return;const tok=m.data&&m.data.tok;const g=NET.gl.find(i=>NET.G[i].tok===tok);if(!g||(NET.G[g].ready&&NET.G[g].peer===m.peer&&NET.G[g].here))return;NET.G[g].ready=true;NET.G[g].peer=m.peer;NET.G[g].here=true;NET.evs[g]=[];netRl();if(PL[g]&&PL[g].alive)PL[g].ai=false;
     if(NET.gl.every(i=>NET.G[i].ready))clearInterval(NET.startT);msg('🌐 '+(PL[g]?PL[g].ic+PL[g].name:'玩家')+' 进来了！')});
   NET.room.on('cmd',m=>{if(m.sameTab||NET.role!=='host')return;const g=NET.rl.find(i=>NET.G[i].peer===m.peer);if(g)netExec(m.data,g)});
   NET.room.on('u',m=>{if(mine(m))gUnits(m.data)});NET.room.on('b',m=>{if(mine(m))gBlds(m.data)});NET.room.on('m',m=>{if(mine(m))gMeta(m.data)});NET.room.on('e',m=>{if(mine(m))gEvents(m.data)});
@@ -1596,7 +1596,8 @@ async function netOpen(code){if(!roomNS)throw new Error('no room');if(NET.room){
     if(NET.role==='host'){const g=NET.gl.find(i=>NET.G[i].peer===p.peer);if(!g)continue;
       if(!NET.on){const rest=NET.gl.filter(i=>i!==g).map(i=>NET.G[i]);NET.gl=[];NET.G={};NET.evs={};rest.forEach((o,ix)=>{NET.gl.push(ix+1);NET.G[ix+1]=o;NET.evs[ix+1]=[]});netRl();netStat('房间号：'+NET.code+'　有人离开了，现在来了 '+NET.gl.length+' 个人，还差 '+(NET.need-NET.gl.length)+' 个人…');continue}
       NET.G[g].here=false;NET.G[g].ready=false;netRl();if(running&&PL[g]){PL[g].ai=true;msg('🌐 '+PL[g].ic+PL[g].name+' 掉线了，电脑先替他打（重新加入可以接着玩）')}}
-    else if(NET.role==='guest'&&NET.on&&p.peer===NET.peer&&running){msg('🌐 房主离开了，游戏结束');endGame(false)}}})}
+    else if(NET.role==='guest'&&NET.on&&p.peer===NET.peer&&running){msg('🌐 和房主断开了，游戏结束');endGame(false);document.getElementById('endT').textContent='🌐 和房主断开了'}}})}
+window.onNetBack=()=>{if(NET.role==='guest'&&NET.on){nEmit('ready',{tok:NET.tok});NET.parts={}}};
 function netSendStart(){clearInterval(NET.startT);const as={};for(const g of NET.gl)as[NET.G[g].tok]=g;const pay={cfg:NET.cfg,seed:NET.seed,coop:NET.coop,gf:NET.gfs,as};let n=0;const go=()=>{if(NET.gl.every(i=>NET.G[i].ready)||++n>40){clearInterval(NET.startT);return}nEmit('start',pay)};go();NET.startT=setInterval(go,1500)}
 function netBegin(){NET.on=true;NET.dead=new Set();NET.lostShown=0;
   if(NET.role==='host'){const k=NET.gl.length;CFG.num=Math.min(7,Math.max(CFG.num,k+(NET.coop?1:0)));NET.cfg=JSON.parse(JSON.stringify(CFG));NET.gfs=NET.gl.map(g=>NET.G[g].fac)}
