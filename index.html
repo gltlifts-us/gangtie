@@ -927,7 +927,8 @@ function tap(w,mods={}){
   if(supMode){supMode=false;fireSat(0,w.x,w.y);return}
   if(placing){if(canPlace(placing,0,w.x,w.y)){PL[0].money-=costOf(0,placing);spawn(placing,0,w.x,w.y,false);snd('build');if(!mods.shift||PL[0].money<costOf(0,placing))placing=null}else msg(TYPES[placing].coast?'放不了：船坞要盖在海边，并且离自己的建筑不远':'放不了：要在自己建筑附近的空地');return}
   {const oi=oils.find(o=>Math.hypot(o.x-w.x,o.y-w.y)<34);if(oi&&(!fogOn||fogExp[cellOf(oi.x,oi.y)])){if(sel.some(u=>u.type==='engineer')&&oi.owner!==0){command(w);return}if(!sel.length){msg('🛢️ 油井'+(oi.owner<0?'（没人占）':oi.owner===0?'（我们的）':'（'+PL[oi.owner].name+' 的）')+'：派工兵去占领，每 4 秒 +40 钱');return}}}
-  const e=pickAt(w);
+  let e=pickAt(w);
+  if(e&&touchUI&&sel.length&&e.team===0&&!mods.shift&&!(lastTap.id===e.id&&time-lastTap.t<.45)){const d=Math.hypot(e.x-w.x,e.y-(w.y+(e.air?18:0)));if(e.b||(!sel.includes(e)&&d>e.s*.9)||(sel.includes(e)&&sel.length>1&&d>e.s*.6))e=null}
   if(e){
     if(e.team===0){
       if(!e.b){
@@ -976,7 +977,7 @@ cv.addEventListener('pointerdown',ev=>{initAudio();ptr=toWorld(ev.clientX,ev.cli
   if(ev.isPrimary){if(G)clearTimeout(G.timer);pts.clear();G=null}
   try{cv.setPointerCapture(ev.pointerId)}catch(e){}
   pts.set(ev.pointerId,{x:ev.clientX,y:ev.clientY});
-  if(pts.size===1){G={type:'pend',id:ev.pointerId,sx:ev.clientX,sy:ev.clientY,cx:cam.x,cy:cam.y};const g=G;G.timer=setTimeout(()=>{if(G===g&&g.type==='pend'){g.type='box';g.ex=g.sx;g.ey=g.sy;try{navigator.vibrate&&navigator.vibrate(15)}catch(e){}msg('画框选兵…')}},380)}
+  if(pts.size===1){G={type:'pend',id:ev.pointerId,sx:ev.clientX,sy:ev.clientY,cx:cam.x,cy:cam.y};const g=G;G.timer=setTimeout(()=>{if(G===g&&g.type==='pend'){g.type='box';g.ex=g.sx;g.ey=g.sy;try{navigator.vibrate&&navigator.vibrate(15)}catch(e){}msg('画框选兵…')}},550)}
   else if(pts.size===2){if(G)clearTimeout(G.timer);const [a,b]=[...pts.values()];const mid={x:(a.x+b.x)/2,y:(a.y+b.y)/2};G={type:'pinch',d0:Math.hypot(a.x-b.x,a.y-b.y)||1,z0:Z,wm:toWorld(mid.x,mid.y)}}});
 let mMoveT=0;cv.addEventListener('pointermove',ev=>{if(ev.pointerType==='mouse'){mpos={x:ev.clientX,y:ev.clientY};mouseIn=true;mMoveT=performance.now()}});
 cv.addEventListener('pointerleave',()=>mouseIn=false);document.addEventListener('mouseleave',()=>mouseIn=false);addEventListener('mouseout',e=>{if(!e.relatedTarget)mouseIn=false});document.addEventListener('visibilitychange',()=>{mouseIn=false;for(const k in keys)keys[k]=0});
@@ -985,7 +986,7 @@ cv.addEventListener('pointermove',ev=>{ptr=toWorld(ev.clientX,ev.clientY);
   if(!pts.has(ev.pointerId))return;pts.set(ev.pointerId,{x:ev.clientX,y:ev.clientY});if(!G)return;
   if(G.type==='pinch'&&pts.size>=2){const [a,b]=[...pts.values()];const d=Math.hypot(a.x-b.x,a.y-b.y);const mid={x:(a.x+b.x)/2,y:(a.y+b.y)/2};Z=Math.max(ZB*.45,Math.min(ZB*1.9,G.z0*d/G.d0));cam.x=G.wm.x-mid.x/Z;cam.y=G.wm.y-mid.y/Z;clampCam();return}
   if(ev.pointerId!==G.id)return;const dx=ev.clientX-G.sx,dy=ev.clientY-G.sy;
-  if(G.type==='pend'&&Math.hypot(dx,dy)>10){clearTimeout(G.timer);if(dragMode==='box'){G.type='box';G.ex=ev.clientX;G.ey=ev.clientY}else G.type='pan'}
+  if(G.type==='pend'&&Math.hypot(dx,dy)>(G.dk||16)){clearTimeout(G.timer);if(dragMode==='box'){G.type='box';G.ex=ev.clientX;G.ey=ev.clientY}else G.type='pan'}
   if(G.type==='pan'){cam.x=G.cx-dx/Z;cam.y=G.cy-dy/Z;clampCam()}
   if(G.type==='box'){G.ex=ev.clientX;G.ey=ev.clientY}});
 function pUp(ev){
@@ -995,7 +996,7 @@ function pUp(ev){
   if(G.type==='pinch'){if(pts.size===0)G=null;else G={type:'dead'};return}
   if(G.type==='dead'){if(pts.size===0)G=null;return}
   if(ev.pointerId!==G.id)return;clearTimeout(G.timer);
-  if(running&&!paused){if(G.type==='pend')tap(toWorld(ev.clientX,ev.clientY));else if(G.type==='box'){if(Math.hypot(G.ex-G.sx,G.ey-G.sy)>12)boxSelect(toWorld(G.sx,G.sy),toWorld(G.ex,G.ey));else{const e=pickAt(toWorld(G.sx,G.sy),o=>o.team===0&&!o.b);if(e){setSel(ents.filter(o=>o.team===0&&o.type===e.type&&inView(o)));msg('选中 '+sel.length+' 个'+TYPES[e.type].name)}}}}
+  if(running&&!paused){if(G.type==='pend')tap(toWorld(ev.clientX,ev.clientY));else if(G.type==='box'){if(Math.hypot(G.ex-G.sx,G.ey-G.sy)>12)boxSelect(toWorld(G.sx,G.sy),toWorld(G.ex,G.ey));else{const e=pickAt(toWorld(G.sx,G.sy),o=>o.team===0&&!o.b);if(e){setSel(ents.filter(o=>o.team===0&&o.type===e.type&&inView(o)));msg('选中 '+sel.length+' 个'+TYPES[e.type].name)}else tap(toWorld(G.sx,G.sy))}}}
   G=null}
 cv.addEventListener('pointerup',pUp);
 function resetTouch(){if(G)clearTimeout(G.timer);pts.clear();G=null}
