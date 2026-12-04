@@ -868,7 +868,7 @@ function newGame(){initAudio();try{localStorage.setItem('gtfx_cfg',JSON.stringif
     const style=['balanced','rush','turtle','tech'][Math.random()*4|0];
     PL.push({i,fac,name:nm,ic:FACTIONS[fac].ic,col:i,side,ai:i>0,home:pos[i],money:i===0?mv:(side===0&&team?mv:Math.round(mv*D.mon)),inc:i===0||(team&&side===0)?1:D.inc,pow:[0,0],low:false,strike:0,sup:0,alive:true,kills:0,losses:0,ranks:0,
       cap:i===0?CAP:Math.round(Math.max(30,Math.round(CAP*4/Math.max(4,n)))*(diff===5?1.5:1)),
-      aiS:{t:2+i*.37,tick:D.tick*(n>4?1.3:1),wave:D.wave+(style==='rush'?-2:style==='turtle'?3:0),first:D.first+rand(0,40)+(style==='rush'?-50:style==='turtle'?60:0),save:0,style,phase:'idle',grp:[],harT:rand(60,120)}})}
+      aiS:{t:2+i*.37,tick:D.tick*(n>4?1.3:1),wave:D.wave+(style==='rush'?-2:style==='turtle'?3:0),first:Math.max(D.first>=100?90:60,D.first+rand(0,40)+(style==='rush'?-50:style==='turtle'?60:0)),save:0,style,phase:'idle',grp:[],harT:rand(60,120)}})}
   netNewGameHook();
   if(diff>=4&&!team&&PL.some(P=>P.ai)){for(const P of PL)if(P.ai)P.side=90} // 超级地狱：电脑全部结盟一起打真人
   initFog();
