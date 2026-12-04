@@ -108,7 +108,7 @@ table{width:100%;border-collapse:collapse;margin:8px 0;font-size:15px}td,th{padd
 <canvas id="cv"></canvas>
 
 <div id="top" class="hide">
-  <div class="pill" id="lives">❤️ <span id="livesN">20</span></div>
+  <button class="pill" id="lives">❤️ <span id="livesN">20</span> <small style="font-size:12px;color:#9fe07a">＋</small></button>
   <div class="pill" id="waveP">🌊 <span id="waveN">0/15</span></div>
   <div id="chips"></div>
   <button id="nextw">⚔️ 开始！</button>
@@ -269,7 +269,7 @@ function drawCastle(g,x,y){g.save();g.translate(x,y);g.fillStyle='#0004';g.begin
 
 // ================= 画塔、怪、兵 =================
 const TCOL={archer:'#8d5a2b',cannon:'#757575',mage:'#6a3fb5',frost:'#4fc3f7',barracks:'#a1887f'};
-function drawTower(g,x,y,k,lv,own,ang,t){const oc=TD.PCOL[own]||'#999';g.save();g.translate(x,y);g.scale(1.2,1.2);
+function drawTower(g,x,y,k,lv,own,ang,t,stars){const oc=TD.PCOL[own]||'#999';g.save();g.translate(x,y);g.scale(1.2,1.2);
  g.fillStyle='#0005';g.beginPath();g.ellipse(0,10,34,12,0,0,7);g.fill();
  g.fillStyle='#8f8a80';g.beginPath();g.ellipse(0,6,32,13,0,0,7);g.fill();g.fillStyle='#b3ada3';g.beginPath();g.ellipse(0,3,30,11,0,0,7);g.fill();
  const h=26+lv*6,gold=lv==4;
@@ -291,6 +291,7 @@ function drawTower(g,x,y,k,lv,own,ang,t){const oc=TD.PCOL[own]||'#999';g.save();
   g.fillStyle=gold?'#ffd54f':oc;g.beginPath();g.moveTo(20,-60-lv*4);g.lineTo(36,-54-lv*4);g.lineTo(20,-48-lv*4);g.fill()}
  // 等级星星
  for(let i=0;i<lv;i++){g.fillStyle=gold?'#ffd54f':'#fff';star(g,(i-(lv-1)/2)*10,16,4)}
+ if(stars){g.font='900 13px sans-serif';g.textAlign='center';g.lineWidth=3;g.strokeStyle='#000';g.strokeText('💪'+stars,0,32);g.fillStyle='#ff9100';g.fillText('💪'+stars,0,32);if(stars>=5){g.globalAlpha=.25+.15*Math.sin(perfNow*3+x);g.fillStyle='#ff9100';g.beginPath();g.ellipse(0,4,36,14,0,0,7);g.fill();g.globalAlpha=1}}
  if(t!=null&&t<1){g.globalAlpha=1-t;g.strokeStyle='#fff';g.lineWidth=3;g.beginPath();g.ellipse(0,4,34+t*30,13+t*11,0,0,7);g.stroke();g.globalAlpha=1}
  g.restore()}
 function star(g,x,y,r){g.beginPath();for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,rr=i%2?r*.45:r;g.lineTo(x+Math.cos(a)*rr,y+Math.sin(a)*rr)}g.fill()}
@@ -352,6 +353,8 @@ function handleFx(f){switch(f.k){
  case'summon':addP({k:'ring',x:f.x,y:f.y,r:70,col:'#7b1fa2',life:.6});floatTxt(f.x,f.y-70,'召唤小兵！','#e1bee7',18);break;
  case'metf':addP({k:'met',x:f.x,y:f.y,d:f.d,life:f.d+.05});break;
  case'build':puff(f.x,f.y,'#bcaaa4',12,90);snd('build');break;
+ case'star':puff(f.x,f.y-20,'#ff9100',16,120);floatTxt(f.x,f.y-70,'💪 强化 '+f.n+'！','#ff9100',20);snd('up');break;
+ case'life':toast('❤️ '+esc(nm(f.pi))+' 买了 1 条命');snd('coin');break;
  case'up':puff(f.x,f.y-20,'#ffd54f',14,110);floatTxt(f.x,f.y-70,f.l==4?'⭐ 满级绝招！':'升级！','#ffd54f',20);snd('up');break;
  case'sell':floatTxt(f.x,f.y-40,'+'+f.g,'#ffd54f',22);puff(f.x,f.y,'#bcaaa4',10,90);snd('coin');break;
  case'rally':addP({k:'flag',x:f.x,y:f.y,col:TD.PCOL[f.pi],life:1.2});snd('click');break;
@@ -410,7 +413,7 @@ function render(dt){const g=cx;g.setTransform(1,0,0,1,0,0);g.fillStyle='#13200f'
   else if(hoverTw)rangeC(g,sl.x,sl.y,TD.TW[hoverTw].L[0].rg,'#ffffff')}
  if(TGT&&TGT.k=='rally'){const sl=MAP.slots[TGT.s],t=tw[TGT.s];if(t)rangeC(g,sl.x,sl.y,TD.TW.barracks.L[t[1]-1].rg,'#ffd54f')}
  // 按 y 排序画
- const list=[];MAP.slots.forEach((sl,i)=>{if(tw[i])list.push({y:sl.y,f:()=>{const t=tw[i];drawTower(g,sl.x,sl.y,TD.TK[t[0]],t[1],t[2],t[3]/10,t[7]/10)}})});
+ const list=[];MAP.slots.forEach((sl,i)=>{if(tw[i])list.push({y:sl.y,f:()=>{const t=tw[i];drawTower(g,sl.x,sl.y,TD.TK[t[0]],t[1],t[2],t[3]/10,t[7]/10,t[8])}})});
  for(const e of EM.values())if(!TD.EN[e.k].fly)list.push({y:e.ry,f:()=>drawEnemy(g,e)});
  for(const o of SM.values())list.push({y:o.ry,f:()=>drawSoldier(g,o)});
  list.sort((a,b)=>a.y-b.y);for(const it of list)it.f();
@@ -454,21 +457,21 @@ function send(c){if(MODE=='guest'){netEmit('cmd',{tok:NET.tok,c})}else if(G){TD.
 
 // ================= 弹出菜单 =================
 let radialMode='',radialK='',hoverTw=null;
-function radialSig(){const t=S.tw[SEL];return SEL+':'+(t?t.slice(0,3).join(','):'0')+':'+(S.g[ME]?S.g[ME][0]:0)+':'+S.st}
+function radialSig(){const t=S.tw[SEL];return SEL+':'+(t?t.slice(0,3).join(',')+','+t[8]:'0')+':'+(S.g[ME]?S.g[ME][0]:0)+':'+S.st}
 function openRadial(i,refresh){SEL=i;hoverTw=null;const sl=MAP.slots[i],t=S.tw[i],gold=S.g[ME][0];const R=$('#radial');R.innerHTML='';radialK=radialSig();
  const [px,py]=w2s(sl.x,sl.y-8);const rad=Math.max(56,Math.min(70,SC()*80));R.style.left=Math.max(rad+30,Math.min(CW-rad-30,px))+'px';R.style.top=Math.max(rad+50,Math.min(CH-rad-24,py))+'px';
  const add=(ang,ic,cost,cls,fn,lab)=>{const b=document.createElement('button');b.className='rb '+(cls||'');b.innerHTML=ic+(lab!=null?'<small>'+lab+'</small>':'');b.style.left=Math.cos(ang)*rad+'px';b.style.top=Math.sin(ang)*rad+'px';
   b.onpointerdown=e=>e.stopPropagation();b.onclick=e=>{e.stopPropagation();audio();fn()};R.appendChild(b);return b};
- let info=$('#rinfo');if(!info){info=document.createElement('div');info.id='rinfo';document.body.appendChild(info)}info.classList.remove('hide');
+ let info=$('#rinfo');if(!info){info=document.createElement('div');info.id='rinfo';document.body.appendChild(info)}info.classList.remove('hide');if(py>CH*.45){info.style.top='calc(50px + env(safe-area-inset-top))';info.style.bottom='auto'}else{info.style.top='auto';info.style.bottom=''}
  if(!t){radialMode='build';info.innerHTML='点一个塔来建造';
   TD.TK.forEach((k,j)=>{const T=TD.TW[k],c=T.L[0].c,a=-Math.PI/2+(j-2)*0.78;const b=add(a,T.ic,c,gold<c?'no':'',()=>{if(gold<c){toast('金币不够（要 '+c+'）');snd('err');return}send({t:'build',s:i,k});closeRadial()},c);
    b.onpointerenter=()=>{hoverTw=k;info.innerHTML=`<b>${T.n}</b> ${c}🪙　${T.tip}`}});
   info.innerHTML='选一个塔：🏹箭塔 💣炮塔 🔮法师 ❄️冰塔 🛡️兵营'}
  else{radialMode='up';const k=TD.TK[t[0]],T=TD.TW[k],lv=t[1],own=t[2],L=T.L[lv-1];
   const stat=l=>l.hp?`士兵血 ${l.hp} 伤害 ${l.d[0]}-${l.d[1]}`:`伤害 ${l.d[0]}-${l.d[1]} 射程 ${l.rg}`;
-  info.innerHTML=`<b>${T.n} ${lv}级</b>　${own==ME?'我的':esc(nm(own))+'的'}　${stat(L)}`+(lv<4?`<br>下一级：${stat(T.L[lv])}${T.L[lv].sp?'<br>⭐ '+T.L[lv].sp:''}`:'<br>⭐ '+L.sp);
+  const st=t[8]||0,M=Math.pow(1.2,st),r=v=>Math.round(v*M);info.innerHTML=`<b>${T.n} ${lv}级${st?' 💪强化'+st:''}</b>　${own==ME?'我的':esc(nm(own))+'的'}　${lv<4?stat(L):L.hp?`士兵血 ${r(L.hp)} 伤害 ${r(L.d[0])}-${r(L.d[1])}`:`伤害 ${r(L.d[0])}-${r(L.d[1])}`}`+(lv<4?`<br>下一级：${stat(T.L[lv])}${T.L[lv].sp?'<br>⭐ '+T.L[lv].sp:''}`:'<br>⭐ '+L.sp+'<br>💪 满级后还能一直强化：每次伤害再 +20%');
   if(lv<4){const c=T.L[lv].c;add(-Math.PI/2,'⬆️',c,gold<c?'no':'gold',()=>{if(gold<c){toast('金币不够（要 '+c+'）');snd('err');return}send({t:'up',s:i});closeRadial()},c)}
-  else add(-Math.PI/2,'⭐','满级','no',()=>{},'满级');
+  else{const c=t[9];add(-Math.PI/2,'💪',c,gold<c?'no':'gold',()=>{if(gold<c){toast('金币不够（强化要 '+c+'）');snd('err');return}send({t:'star',s:i})},c)}
   if(own==ME){const back=Math.round(t[6]*(t[7]<80?1:.6));add(Math.PI/2,'💰',0,'sell',()=>{ask('卖掉这个'+T.n+'？拿回 '+back+' 金币',[['💰 卖掉','g2',()=>{send({t:'sell',s:i});closeRadial()}],['取消','g4',null]])},'+'+back)}
   if(k=='barracks')add(Math.PI,'🚩',0,'',()=>{closeRadial(true);TGT={k:'rally',s:i};SEL=i;hint('点路上一个位置，让士兵去那集合')},'集合点')}
  R.classList.remove('hide')}
@@ -505,6 +508,7 @@ $('#spdB').onclick=()=>{if(MODE=='guest')return toast('只有房主能调速度'
 $('#pauseB').onclick=()=>{if(MODE=='guest')return toast('只有房主能暂停');G.paused=!G.paused};
 $('#sndB').onclick=()=>{SND=SND?0:1;LS.set('snd',SND);$('#sndB').textContent=SND?'🔊':'🔇';audio();if(MUS){if(SND)MUS.play().catch(()=>{});else MUS.pause()}};
 $('#menuB').onclick=()=>ask('菜单',[[HQ?'✨ 高画质：开（卡就关掉）':'✨ 高画质：关','g3',()=>{HQ=!HQ;LS.set('hq',HQ);resize();buildBG()}],['⛶ 全屏','g3',fullscreen],['🚪 退出这局','g2',()=>ask('确定退出吗？'+(MODE=='host'?'你是房主，退出后大家都玩不了了':''),[['确定退出','g2',quitGame],['继续玩','g1',null]])],['继续玩','g1',null]]);
+$('#lives').onclick=()=>{if(!S||S.st=='win'||S.st=='lose')return;const c=S.lc,g=S.g[ME][0];ask('花 '+c+' 金币买 1 条命？（你有 '+g+'，买得越多越贵，最多 40 条）',[['❤️ 买 1 条','g2',()=>send({t:'life'})],['取消','g4',null]])};
 $('#chatT').onclick=()=>$('#chats').classList.toggle('hide');
 const CHATS=['👍 好的','🆘 救命！','💰 求点钱','🔥 放火雨！','⬆️ 快升级','🏹 这里要塔'];
 $('#chats').innerHTML=CHATS.map(c=>`<button>${c}</button>`).join('');

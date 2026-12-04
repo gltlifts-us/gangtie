@@ -86,7 +86,7 @@ function waveIcons(w,N,mapId,np){const g=waveDef(w,N,mapId,np),m={};for(const x 
 function newGame(o){const mp=getMap(o.map),np=Math.max(1,Math.min(3,o.np||1));
  const G={W,H,map:o.map,M:mp.M,paths:mp.paths,slots:mp.slots.map(s=>({x:s.x,y:s.y,t:null})),endless:!!o.endless,
   nW:o.endless?9999:mp.M.waves,diff:o.diff|0,dm:DIFF[o.diff|0],np,pm:PM[np],en:[],so:[],pr:[],del:[],fx:[],
-  pl:[],lives:LIVES,wave:0,st:'ready',q:[],waitT:0,time:0,nid:1,hpS:1,seen:{},speed:1,paused:false,stats:{leak:0}};
+  pl:[],lives:LIVES,lb:0,wave:0,st:'ready',q:[],waitT:0,time:0,nid:1,hpS:1,seen:{},speed:1,paused:false,stats:{leak:0}};
  for(let i=0;i<np;i++)G.pl.push({i,name:(o.names&&o.names[i])||('玩家'+(i+1)),col:PCOL[i],gold:(G.pm.g0+o.map*60)*(G.dm.gold>1?1.1:1),cd:{fire:0,rein:0},kills:0,spent:0,gift:0});
  return G}
 function fx(G,f){G.fx.push(f)}
@@ -130,7 +130,9 @@ function findTgt(G,s,T,L,pref){const c=tc(s),rg=L.rg;let best=null,bl=1e9,alt=nu
  for(const e of G.en){if(e.dead||(EN[e.k].fly&&!T.air))continue;if(hyp(c.x,c.y,e.x,e.y)>rg+EN[e.k].r*.5)continue;const l=left(G,e);
   if(pref&&e.sT>.35){if(l<al){al=l;alt=e}continue}if(l<bl){bl=l;best=e}}
  return best||alt}
-function stepTowers(G,dt){for(let si=0;si<G.slots.length;si++){const s=G.slots[si],t=s.t;if(!t)continue;const T=TW[t.type],L=T.L[t.lvl-1];
+function effL(t){const L0=TW[t.type].L[t.lvl-1];if(!t.st)return L0;const M=Math.pow(1.2,t.st);const L=Object.assign({},L0,{d:[L0.d[0]*M,L0.d[1]*M],rg:L0.rg+Math.min(60,4*t.st)});if(L0.hp)L.hp=Math.round(L0.hp*M);return L}
+function starCost(t){return Math.round(TW[t.type].L[3].c*.8*Math.pow(1.35,t.st||0))}
+function stepTowers(G,dt){for(let si=0;si<G.slots.length;si++){const s=G.slots[si],t=s.t;if(!t)continue;const T=TW[t.type],L=effL(t);
   if(t.type=='barracks'){barracks(G,si,s,t,L,dt);continue}
   t.cd-=dt;if(t.cd>0)continue;const e=findTgt(G,s,T,L,t.type=='frost');if(!e){t.cd=.1;continue}
   t.cd=L.rt;const c=tc(s);t.ang=Math.atan2(e.y-c.y,e.x-c.x);const base={id:G.nid++,own:t.own,x:c.x,y:c.y-14,tid:e.id,tx:e.x,ty:e.y,lvl:t.lvl};
@@ -145,7 +147,7 @@ function solDie(G,s){s.dead=1;s.rt=10;const e=G.en.find(x=>x.blk==s.id);if(e)e.b
 function barracks(G,si,s,t,L,dt){if(!t.rally){const r=defRally(G,s);t.rally=r}
  let mine=G.so.filter(x=>x.tw===si);
  while(mine.length<3){const o={id:G.nid++,tw:si,own:t.own,x:s.x,y:s.y,hp:L.hp,mhp:L.hp,d:L.d,arm:L.arm,lvl:t.lvl,cd:0,tgt:0,slot:mine.length};G.so.push(o);mine.push(o)}
- for(const o of mine)if(o.lvl!=t.lvl){const f=o.hp/o.mhp;o.lvl=t.lvl;o.mhp=L.hp;o.hp=o.dead?L.hp:Math.max(f*L.hp,L.hp*.6);o.d=L.d;o.arm=L.arm}}
+ for(const o of mine)if(o.lvl!=t.lvl||(o.st|0)!=(t.st|0)){const f=o.hp/o.mhp;o.lvl=t.lvl;o.st=t.st|0;o.mhp=L.hp;o.hp=o.dead?L.hp:Math.max(f*L.hp,L.hp*.6);o.d=L.d;o.arm=L.arm}}
 function defRally(G,s){let b=null;for(const P of G.paths){const n=near(P,s.x,s.y);if(!b||n.d<b.d)b={d:n.d,P,at:n.at}}const a=at(b.P,b.at);return{x:Math.round(a.x),y:Math.round(a.y)}}
 const OFF=[[0,-14],[-15,10],[15,10]];
 function stepSoldiers(G,dt){for(const o of G.so){
@@ -200,6 +202,9 @@ function cmd(G,pi,c){const P=G.pl[pi];if(!P||!c)return;const s=G.slots[c.s];
   s.t={type:c.k,lvl:1,own:pi,spent:cost,cd:.3,ang:0,bt:G.time};fx(G,{k:'build',x:s.x,y:s.y,pi});break}
  case 'up':{if(!s||!s.t||s.t.lvl>=4)return;const cost=TW[s.t.type].L[s.t.lvl].c;if(P.gold<cost)return tell(G,pi,'金币不够');P.gold-=cost;P.spent+=cost;s.t.spent+=cost;s.t.lvl++;
   if(s.t.own!==pi)fx(G,{k:'msg',to:s.t.own,txt:P.name+' 帮你升级了'+TW[s.t.type].n});s.t.bt=G.time;fx(G,{k:'up',x:s.x,y:s.y,pi,l:s.t.lvl});break}
+ case 'star':{if(!s||!s.t||s.t.lvl<4)return;const cost=starCost(s.t);if(P.gold<cost)return tell(G,pi,'金币不够（强化要 '+cost+'）');P.gold-=cost;P.spent+=cost;s.t.spent+=cost;s.t.st=(s.t.st||0)+1;
+  if(s.t.own!==pi)fx(G,{k:'msg',to:s.t.own,txt:P.name+' 帮你强化了'+TW[s.t.type].n});fx(G,{k:'star',x:s.x,y:s.y,pi,n:s.t.st});break}
+ case 'life':{const cost=lifeCost(G);if(G.lives>=40)return tell(G,pi,'命已经 40 条，满了');if(P.gold<cost)return tell(G,pi,'金币不够（买命要 '+cost+'）');P.gold-=cost;P.spent+=cost;G.lives++;G.lb++;fx(G,{k:'life',pi});break}
  case 'sell':{if(!s||!s.t)return;if(s.t.own!==pi&&G.pl[s.t.own])return tell(G,pi,'这是 '+G.pl[s.t.own].name+' 的塔，只能他自己卖');
   const back=Math.round(s.t.spent*(G.time-s.t.bt<8?1:.6));P.gold+=back;if(s.t.type=='barracks')for(const o of G.so)if(o.tw===c.s){o.gone=1;const e=G.en.find(x=>x.blk==o.id);if(e)e.blk=0}
   G.so=G.so.filter(o=>!o.gone);s.t=null;fx(G,{k:'sell',x:s.x,y:s.y,g:back});break}
@@ -221,14 +226,15 @@ function cmd(G,pi,c){const P=G.pl[pi];if(!P||!c)return;const s=G.slots[c.s];
 
 // ---- 发给客人的画面快照 ----
 const ROUND=v=>Math.round(v);
+function lifeCost(G){return 200+60*G.lb}
 function snap(G){return{
- t:+G.time.toFixed(2),w:G.wave,nW:G.nW,st:G.st,wt:Math.ceil(G.waitT),lv:G.lives,ps:G.paused?1:0,sp:G.speed,
+ t:+G.time.toFixed(2),w:G.wave,nW:G.nW,st:G.st,wt:Math.ceil(G.waitT),lv:G.lives,lc:lifeCost(G),ps:G.paused?1:0,sp:G.speed,
  g:G.pl.map(p=>[Math.floor(p.gold),Math.ceil(p.cd.fire),Math.ceil(p.cd.rein),p.kills]),
  e:G.en.map(e=>[e.id,e.k,ROUND(e.x),ROUND(e.y),Math.max(1,ROUND(e.hp/e.mhp*100)),(e.sT>0?1:0)|(e.frz>0?2:0)|(e.blk?4:0),e.dir]),
  s:G.so.map(o=>[o.id,ROUND(o.x),ROUND(o.y),o.dead?0:Math.max(1,ROUND(o.hp/o.mhp*100)),o.lvl,o.own,o.f||1,o.tgt&&!o.dead?1:0]),
- tw:G.slots.map(s=>s.t?[TK.indexOf(s.t.type),s.t.lvl,s.t.own,ROUND((s.t.ang||0)*10),s.t.rally?s.t.rally.x:0,s.t.rally?s.t.rally.y:0,s.t.spent,ROUND((G.time-s.t.bt)*10)]:0),
+ tw:G.slots.map(s=>s.t?[TK.indexOf(s.t.type),s.t.lvl,s.t.own,ROUND((s.t.ang||0)*10),s.t.rally?s.t.rally.x:0,s.t.rally?s.t.rally.y:0,s.t.spent,ROUND((G.time-s.t.bt)*10),s.t.st||0,s.t.lvl>=4?starCost(s.t):0]:0),
  p:G.pr.map(p=>[p.id,p.k,ROUND(p.x),ROUND(p.y-(p.z||0)),ROUND((p.a||0)*10)])}}
 
-const api={W,H,MAPS,EN,TW,TK,SK,DIFF,PCOL,LIVES,WAIT,getMap,newGame,step,cmd,snap,startWave,waveDef,waveIcons,at,near,hpScale};
+const api={effL,starCost,W,H,MAPS,EN,TW,TK,SK,DIFF,PCOL,LIVES,WAIT,getMap,newGame,step,cmd,snap,startWave,waveDef,waveIcons,at,near,hpScale};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else R.TD=api;
 })(this);
