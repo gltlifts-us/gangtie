@@ -1,0 +1,635 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>群岛争霸</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=ZCOOL+QingKe+HuangYou&family=Noto+Sans+SC:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 孩子自己的海岛大战，热血、响亮、好上手
+   IDEA: 一张会动的作战海图——九座岛、八面旗
+   PICTURE: 全屏实时海战，菜单背后电脑们正在开打
+   COLOUR/TYPE: 深海蓝铺满，沙黄岛屿，帝国旗色做强调；站酷庆科黄油体做标题
+   LAYOUT: 横屏全屏，顶部资源条，右侧小地图和军团键，底部招兵条 */
+:root{color-scheme:dark;--deep:#06223d;--panel:rgba(5,24,44,.9);--line:rgba(255,255,255,.16);--gold:#ffc43d;--ink:#f4f7fb;--mut:#a9bdd1;--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px);--sb:env(safe-area-inset-bottom,0px);--st:env(safe-area-inset-top,0px);--rw:140px}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--deep);color:var(--ink);font:15px/1.4 'Noto Sans SC',system-ui,sans-serif;touch-action:none;-webkit-user-select:none;user-select:none;overscroll-behavior:none;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none}
+#cv{position:fixed;inset:0;width:100%;height:100%;display:block}
+button,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+button:focus-visible,select:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+[hidden]{display:none!important}
+.screen{position:fixed;inset:0;display:flex;align-items:center;justify-content:flex-start;padding:calc(var(--st) + 10px) calc(var(--sr) + 10px) calc(var(--sb) + 10px) calc(var(--sl) + 10px);background:linear-gradient(90deg,rgba(4,18,34,.92),rgba(4,18,34,.6) 60%,rgba(4,18,34,.2))}
+#dlg{justify-content:center;background:rgba(4,18,34,.6)}
+.panel{width:min(720px,100%);max-height:100%;overflow-y:auto;touch-action:pan-y;-webkit-overflow-scrolling:touch;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:16px 18px 18px;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+h1{font:400 clamp(40px,7vw,56px)/1.05 'ZCOOL QingKe HuangYou',sans-serif;margin:0;color:var(--gold);letter-spacing:.04em;text-shadow:0 3px 0 #8a4b00}
+.sub{margin:4px 0 10px;color:var(--mut)}
+h3{margin:14px 0 8px;font-size:16px;display:flex;align-items:center;gap:12px}
+.tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.wrap{flex-wrap:wrap}
+input{font:inherit;font-size:16px;color:var(--ink);background:#0e3354;border:1px solid var(--line);border-radius:10px;padding:8px 10px;min-height:44px;width:9em;-webkit-user-select:text;user-select:text;touch-action:manipulation}
+#nmIn{width:12em}
+.nb{background:linear-gradient(#ffd35c,#f39c12);color:#3a1d00;border-radius:12px;padding:8px 14px;min-height:44px;font-weight:900}
+.nb.ghost{background:rgba(255,255,255,.1);color:var(--ink)}
+.or{color:var(--mut)}
+.st{margin:8px 0 4px;color:var(--gold);font-weight:700;min-height:1.4em}
+#lobby .rk{display:flex;gap:8px;align-items:center;padding:4px 0;font-weight:700}
+#lobby .code{font-size:18px;margin:6px 0}#lobby .code b{font:400 44px/1 'ZCOOL QingKe HuangYou',sans-serif;color:var(--gold);letter-spacing:.12em;margin-left:8px}
+#lobby small{color:var(--mut);font-weight:500}
+.tabs button,.card{background:rgba(255,255,255,.06);border:2px solid var(--line);border-radius:12px;padding:9px 12px;text-align:left;min-height:48px}
+.tabs button b{font-size:18px;display:block}
+.tabs small,.card small{display:block;color:var(--mut);font-size:13px;line-height:1.35}
+.tabs .on,.card.on{border-color:var(--gold);background:rgba(255,196,61,.14)}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.card b{font-size:15px}
+.step{display:inline-flex;align-items:center;gap:6px}
+.step button{width:44px;height:40px;border-radius:10px;background:rgba(255,255,255,.1);font-size:22px}
+.step b{min-width:28px;text-align:center;font-size:20px}
+.ai{display:grid;grid-template-columns:76px minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:center;margin-bottom:6px}
+.dot{width:14px;height:14px;border-radius:50%;display:inline-block;flex:none;box-shadow:0 0 0 2px rgba(255,255,255,.3)}
+.ai span{display:flex;gap:6px;align-items:center;white-space:nowrap;font-size:14px}
+select{background:#0e3354;border:1px solid var(--line);border-radius:10px;padding:8px;font-size:16px;width:100%;min-height:42px}
+.row{display:flex;gap:10px;align-items:center;margin-top:10px}.row select{width:auto}
+.big{display:block;width:100%;margin-top:16px;padding:12px;border-radius:14px;background:linear-gradient(#ffd35c,#f39c12);color:#3a1d00;font:400 30px/1 'ZCOOL QingKe HuangYou',sans-serif;box-shadow:0 5px 0 #a0570a}
+.big:active{transform:translateY(3px);box-shadow:0 2px 0 #a0570a}
+#hud{position:fixed;inset:0;pointer-events:none}
+#hud>*{pointer-events:auto}
+#top{position:absolute;top:calc(var(--st) + 6px);left:calc(var(--sl) + 8px);right:calc(var(--sr) + var(--rw));display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.pill{background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-weight:700;white-space:nowrap;font-size:14px}
+.pill.g{color:var(--gold)}
+.hb{background:var(--panel);border:1px solid var(--line);border-radius:12px;min-width:44px;min-height:38px;padding:4px 10px;font-weight:700;font-size:14px;white-space:nowrap}
+.hb.atk{background:rgba(120,20,10,.9);border-color:#ff6b4a;color:#ffd0c4}
+.hb.on{border-color:var(--gold);color:var(--gold);background:rgba(40,30,0,.85)}
+#mini{position:absolute;top:calc(var(--st) + 6px);right:calc(var(--sr) + 8px);width:124px;height:124px;border-radius:12px;border:1px solid var(--line);background:#0a3156;touch-action:none}
+#side{position:absolute;right:calc(var(--sr) + 8px);top:calc(var(--st) + 136px);display:flex;flex-direction:column;gap:6px;width:124px}
+#side .hb{width:100%}
+#board{position:absolute;left:calc(var(--sl) + 8px);top:calc(var(--st) + 52px);background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:5px 10px;font-size:13px;max-height:52vh;overflow:hidden}
+#board div{display:flex;gap:6px;align-items:center;white-space:nowrap;line-height:1.75}
+#board .dead{opacity:.4;text-decoration:line-through}
+#board.mini div span.x{display:none}
+#bar{position:absolute;left:calc(var(--sl) + 8px);right:calc(var(--sr) + var(--rw));bottom:calc(var(--sb) + 6px);display:flex;gap:6px;overflow-x:auto;touch-action:pan-x}
+.rb{position:relative;flex:1 0 70px;max-width:110px;background:var(--panel);border:2px solid var(--line);border-radius:12px;padding:4px 4px 6px;text-align:center;font-weight:700;font-size:14px;line-height:1.2;overflow:hidden}
+.rb small{display:block;color:var(--gold);font-size:13px}
+.rb.no{opacity:.45}
+.rb i{position:absolute;left:0;bottom:0;height:4px;background:var(--gold);width:0}
+.rb em{position:absolute;top:2px;right:4px;font-style:normal;background:#ef4136;border-radius:9px;padding:0 5px;font-size:12px;line-height:16px}
+.rb svg{display:block;margin:0 auto 1px;width:30px;height:18px;fill:currentColor}
+#msg{position:absolute;left:50%;top:calc(var(--st) + 52px);transform:translateX(-50%);pointer-events:none!important;text-align:center;width:min(520px,70vw)}
+#msg div{background:rgba(5,24,44,.88);border:1px solid var(--line);border-radius:12px;padding:6px 14px;margin-bottom:6px;font-weight:700;animation:fade 4s forwards}
+@keyframes fade{0%{opacity:0;transform:translateY(-6px)}8%{opacity:1;transform:none}82%{opacity:1}100%{opacity:0}}
+@media (prefers-reduced-motion:reduce){#msg div{animation:none}}
+#tech{position:absolute;right:calc(var(--sr) + var(--rw));bottom:calc(var(--sb) + 76px);background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 12px;width:250px}
+#tech .tr{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:5px 0}
+#tech small{color:var(--mut);display:block;font-size:13px}
+#tech button{background:rgba(255,196,61,.18);border:1px solid var(--gold);border-radius:10px;padding:6px 10px;min-height:40px;color:var(--gold);font-weight:700;white-space:nowrap}
+#tech button:disabled{opacity:.4}
+.dlg h2{font:400 40px/1.1 'ZCOOL QingKe HuangYou',sans-serif;margin:0 0 6px;color:var(--gold)}
+.dlg p{margin:4px 0;color:var(--mut)}
+.dlg .btns{display:grid;gap:10px;margin-top:14px}
+.dlg .btns button{background:rgba(255,255,255,.1);border:1px solid var(--line);border-radius:12px;padding:12px;font-weight:700;font-size:17px}
+.dlg .rk{display:flex;gap:8px;align-items:center;padding:3px 0}
+@media (max-height:430px){:root{--rw:112px}#mini{width:96px;height:96px}#side{top:calc(var(--st) + 108px);width:96px;gap:4px}.hb{min-height:34px;padding:3px 8px}}
+</style><script src="turn.js"></script><script src="peerjs.min.js"></script><script src="qnet.js"></script>
+</head><body>
+<canvas id="cv"></canvas>
+
+<div id="menu" class="screen">
+ <div class="panel">
+  <h1>群岛争霸</h1>
+  <p class="sub">九座岛，一场海陆空大战。抢下中间的水晶矿，拆掉所有敌人的主城！</p>
+  <div class="tabs" id="tabs">
+   <button data-mode="normal" class="on"><b>正常模式</b><small>你亲自指挥，和电脑打</small></button>
+   <button data-mode="watch"><b>见证模式</b><small>当观众，看电脑互相打</small></button>
+   <button data-mode="net"><b>联网对战</b><small>两台手机一起玩</small></button>
+  </div>
+  <div id="netBox" hidden>
+   <h3>联网对战</h3>
+   <div class="row wrap"><input id="nmIn" maxlength="6" placeholder="你的名字" aria-label="你的名字" autocomplete="off"></div>
+   <div class="row wrap" id="netBtns"><button class="nb" id="hostB">开房间（我当房主）</button><span class="or">或者</span><input id="codeIn" inputmode="numeric" maxlength="4" placeholder="房间号" aria-label="房间号" autocomplete="off"><button class="nb" id="joinB">加入</button></div>
+   <div class="row" id="leaveRow" hidden><button class="nb ghost" id="leaveB">离开房间</button></div>
+   <p id="netSt" class="st"></p>
+   <div id="lobby"></div>
+   <div class="row" id="teamBox">玩法 <select id="teamSel"><option value="vs">各打各的（对打）</option><option value="coop">真人一队打电脑</option></select></div>
+  </div>
+  <div id="mapBox"><h3>选地图</h3><div id="maps" class="cards"></div></div>
+  <div id="youBox"><h3>你的帝国</h3><div id="emps" class="cards"></div></div>
+  <div id="aiBox"><h3>电脑对手 <span class="step"><button id="minus" aria-label="减少">−</button><b id="aiN">3</b><button id="plus" aria-label="增加">＋</button></span></h3>
+  <div id="ais"></div></div>
+  <div class="row" id="diffBox">电脑难度 <select id="diff"><option value="easy">简单</option><option value="normal" selected>普通</option><option value="hard">困难</option></select></div>
+  <button id="start" class="big">开　战！</button>
+ </div>
+</div>
+
+<div id="hud" hidden>
+ <div id="top">
+  <span class="pill g" id="goldP">金币 0</span><span class="pill" id="popP">兵力 0/60</span><span class="pill" id="clock">00:00</span><span class="pill" id="netP" hidden></span>
+  <button class="hb" id="spdB">1倍速</button><button class="hb on" id="camB">自动镜头</button><button class="hb" id="pauseB" aria-label="暂停">暂停</button>
+ </div>
+ <canvas id="mini"></canvas>
+ <div id="side">
+  <button class="hb on" data-g="land">陆军</button><button class="hb on" data-g="sea">海军</button><button class="hb on" data-g="air">空军</button>
+  <button class="hb atk" id="atkB">全部进攻</button><button class="hb" id="homeB">全部回防</button><button class="hb" id="techB">科技升级</button>
+ </div>
+ <div id="board"></div>
+ <div id="bar"></div>
+ <div id="tech" hidden></div>
+ <div id="msg"></div>
+</div>
+
+<div id="dlg" class="screen" hidden><div class="panel dlg" style="width:min(440px,100%)"><h2 id="dT"></h2><div id="dB"></div><div class="btns" id="dBtns"></div></div></div>
+
+<script>
+{
+const $=s=>document.querySelector(s),TAU=Math.PI*2,WS=2400,C=1200,CAP=60;
+const cv=$('#cv'),ctx=cv.getContext('2d'),mini=$('#mini'),mx=mini.getContext('2d');
+let UID=1,tipT=0,DPR=1,VW=0,VH=0,G=null,autoCam=true,muted=false,AC=null,lastShot=0,hudT=0,dlgFns=[];
+const COLORS=['#ef4136','#2f86f6','#ffc43d','#3cc463','#b05cf0','#ff8a1e','#22d3d3','#ff5fae'];
+const EMP={
+ steel:{n:'钢铁帝国',d:'坦克血多30%、便宜15%，全军稍慢',fav:{tank:4}},
+ sea:{n:'深海王国',d:'潜艇战舰伤害+25%、便宜15%',fav:{sub:3,ship:3}},
+ thunder:{n:'雷霆联邦',d:'战机更快更狠，便宜10%',fav:{jet:4}},
+ flame:{n:'烈焰部落',d:'步兵火箭兵便宜25%、造得快',fav:{inf:4,rocket:3}},
+ frost:{n:'冰霜帝国',d:'主城血+50%、炮台双倍，打中会冻慢敌人',fav:{rocket:2,tank:2}},
+ mech:{n:'机械城邦',d:'矿兵多挖40%，所有兵造得快25%',fav:{}}
+};const EK=Object.keys(EMP);
+const STY={
+ rush:{n:'猛攻型',miners:4,at:500,keep:.15,tg:900,mix:{inf:3,rocket:2,tank:3,jet:2,sub:1,ship:1}},
+ guard:{n:'稳守型',miners:5,at:1500,keep:.5,tg:350,mix:{inf:2,rocket:3,tank:3,jet:1,sub:1,ship:2}},
+ eco:{n:'发育型',miners:8,at:2200,keep:.3,tg:300,eco:1,mix:{inf:2,rocket:2,tank:3,jet:2,sub:2,ship:2}},
+ navy:{n:'海霸型',miners:5,at:1200,keep:.25,tg:600,mix:{inf:1,rocket:1,tank:1,jet:1,sub:4,ship:4}}
+};const SK=Object.keys(STY);
+const UT={
+ miner:{n:'矿兵',c:50,hp:70,sp:80,bt:3,dom:'land',r:10},
+ inf:{n:'步兵',c:50,hp:90,dmg:9,rg:75,cd:.8,sp:55,bt:2.5,dom:'land',r:10,hit:['land','boat','hq']},
+ rocket:{n:'火箭兵',c:90,hp:80,dmg:24,rg:115,cd:1.6,sp:50,bt:3.5,dom:'land',r:10,hit:['land','boat','hq','air','sea'],bonus:{tank:1.5,jet:1.6,ship:1.2}},
+ tank:{n:'坦克',c:160,hp:330,dmg:30,rg:105,cd:1.3,sp:45,bt:6,dom:'land',r:15,hit:['land','boat','hq','sea'],splash:30},
+ sub:{n:'潜艇',c:150,hp:230,dmg:48,rg:125,cd:2,sp:65,bt:6,dom:'sub',r:15,hit:['boat','sea','sub']},
+ ship:{n:'战舰',c:240,hp:480,dmg:42,rg:240,cd:2.4,sp:40,bt:8,dom:'sea',r:22,hit:['land','boat','hq','sea','sub'],splash:45,bonus:{sub:.5}},
+ jet:{n:'战机',c:200,hp:170,dmg:22,rg:95,cd:1,sp:130,bt:7,dom:'air',r:17,hit:['land','boat','hq','sea','air']}
+};const UK=Object.keys(UT);
+const ICON={miner:'<circle cx="15" cy="7" r="5"/><path d="M5 17l18-9 2 3-18 9z"/>',inf:'<circle cx="15" cy="5" r="4"/><rect x="11" y="10" width="8" height="10" rx="3"/>',rocket:'<circle cx="10" cy="6" r="4"/><rect x="7" y="11" width="7" height="9" rx="2"/><rect x="11" y="4" width="17" height="4" rx="2"/>',tank:'<rect x="2" y="9" width="22" height="9" rx="3"/><circle cx="12" cy="9" r="5"/><rect x="14" y="7" width="15" height="3"/>',sub:'<ellipse cx="15" cy="13" rx="14" ry="5"/><rect x="11" y="3" width="6" height="8" rx="2"/>',ship:'<path d="M1 11h28l-4 7H5z"/><rect x="8" y="5" width="6" height="6"/><rect x="17" y="7" width="5" height="4"/>',jet:'<path d="M2 10L28 2 21 10 28 18z"/>'};
+const TECH={atk:['攻击','全军伤害 +15%'],def:['护甲','受到伤害 -12%'],mine:['采矿','矿兵每趟 +25%']},TC=[200,400,700];
+const MAPS={
+ ring:{n:'八岛环中',d:'中间大岛 6 个水晶矿，8 座小岛围一圈',make(){const is=[{x:C,y:C,r:340,k:'center'}],m=[];for(let i=0;i<6;i++){const a=i/6*TAU+.52;m.push({x:C+Math.cos(a)*200,y:C+Math.sin(a)*200})}return{is,m}}},
+ coral:{n:'珊瑚迷宫',d:'中间岛小，8 个珊瑚礁上各藏 1 个矿',make(){const is=[{x:C,y:C,r:250,k:'center'}],m=[];for(let i=0;i<4;i++){const a=i/4*TAU+.78;m.push({x:C+Math.cos(a)*130,y:C+Math.sin(a)*130})}for(let i=0;i<8;i++){const a=(i+.5)/8*TAU-Math.PI/2,x=C+Math.cos(a)*560,y=C+Math.sin(a)*560;is.push({x,y,r:78,k:'reef'});m.push({x,y})}return{is,m}}},
+ volcano:{n:'火山中心',d:'矿最多，但火山每 75 秒喷发一次！',make(){const is=[{x:C,y:C,r:370,k:'volcano'}],m=[];for(let i=0;i<8;i++){const a=i/8*TAU+.39;m.push({x:C+Math.cos(a)*245,y:C+Math.sin(a)*245})}return{is,m}}}
+};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const rnd=(a,b)=>a+Math.random()*(b-a),pick=a=>a[Math.floor(Math.random()*a.length)];
+const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+const rng=s=>()=>(s=(s*16807)%2147483647)/2147483647;
+const grp=t=>t=='sub'||t=='ship'?'sea':t=='jet'?'air':'land';
+const cam={x:C,y:C,z:.5};
+const sel={land:true,sea:true,air:true};
+
+/* ---------- 声音 ---------- */
+function snd(k,x,y){if(!AC||muted||!G||G.mode=='demo')return;if(x!=null&&!inView(x,y,40))return;const n=AC.currentTime;
+ if(k=='shot'){if(n-lastShot<.07)return;lastShot=n}
+ const o=AC.createOscillator(),g=AC.createGain();o.connect(g);g.connect(AC.destination);
+ const S={shot:['square',360,80,.02,.07],boom:['sawtooth',140,40,.06,.3],big:['sawtooth',110,25,.14,.9],click:['sine',700,500,.05,.06],coin:['triangle',900,1300,.04,.1]}[k];
+ o.type=S[0];o.frequency.setValueAtTime(S[1]*(k=='shot'?rnd(.8,1.3):1),n);o.frequency.exponentialRampToValueAtTime(S[2],n+S[4]);g.gain.setValueAtTime(S[3],n);g.gain.exponentialRampToValueAtTime(.0005,n+S[4]);o.start(n);o.stop(n+S[4]+.02)}
+
+/* ---------- 世界 ---------- */
+function islandAt(x,y,pad){for(const I of G.is){const dx=x-I.x,dy=y-I.y,r=I.r+pad;if(dx*dx+dy*dy<r*r)return I}return null}
+const foe=(a,b)=>G.tm[a]!==G.tm[b];
+function cls(e){if(e.hq)return'hq';const d=UT[e.t].dom;return d=='land'?(e.boat?'boat':'land'):d}
+function cost(pl,t){let c=UT[t].c,e=pl.emp;if(e=='steel'&&t=='tank')c*=.85;if(e=='sea'&&(t=='sub'||t=='ship'))c*=.85;if(e=='thunder'&&t=='jet')c*=.9;if(e=='flame'&&(t=='inf'||t=='rocket'))c*=.75;return Math.round(c)}
+function btime(pl,t){let b=UT[t].bt;if(pl.emp=='mech')b/=1.25;if(pl.emp=='flame'&&(t=='inf'||t=='rocket'))b*=.7;return b}
+function rally(pl,t){const d=pl.dir,h=pl.hq;if(t=='sub'||t=='ship')return{x:pl.harbor.x+d.x*40,y:pl.harbor.y+d.y*40};const k=t=='jet'?60:95;return{x:h.x+d.x*k,y:h.y+d.y*k}}
+function midPt(pl){return{x:C-pl.dir.x*150,y:C-pl.dir.y*150}}
+
+function newGame(o){
+ G={o,mode:o.mode,net:o.mode=='net',mapk:o.map,diff:o.diff,t:0,speed:1,units:[],fx:[],players:[],human:-1,over:false,paused:false,vt:75,warned:0,netfx:o.mode=='net'?[]:null,netev:o.mode=='net'?[]:null};
+ const M=MAPS[o.map].make();G.is=M.is;G.m=M.m;
+ const homes=[];for(let i=0;i<8;i++){const a=i/8*TAU-Math.PI/2,I={x:C+Math.cos(a)*880,y:C+Math.sin(a)*880,r:165,k:'home'};G.is.push(I);homes.push(I)}
+ const N=o.pl.length,off=Math.floor(Math.random()*8),taken=new Set(),cnt={};
+ o.pl.forEach((d,i)=>{const hi=(off+Math.round(i*8/N))%8;taken.add(hi);const I=homes[hi],dx=(C-I.x)/880,dy=(C-I.y)/880;
+  cnt[d.emp]=(cnt[d.emp]||0)+1;
+  const pl={i,emp:d.emp,human:!!d.human,tok:d.tok,team:d.team??i,sty:d.sty||'guard',col:COLORS[d.ci??i],gold:300,q:[],pt:0,tech:{atk:0,def:0,mine:0},alive:true,kills:0,n:0,ord:{},aiT:1+i*.13,
+   lastAtk:{easy:80,normal:25,hard:-5}[o.diff],mult:d.human?1:{easy:.75,normal:1,hard:1.3}[o.diff],dir:{x:dx,y:dy}};
+  pl.name=d.nm||(d.human?'你':EMP[d.emp].n+(cnt[d.emp]>1?cnt[d.emp]:''));
+  pl.hq={hq:1,p:i,x:I.x,y:I.y,r:34,mh:2200*(d.emp=='frost'?1.5:1),cd:0};pl.hq.hp=pl.hq.mh;
+  pl.harbor={x:I.x+dx*(I.r+34),y:I.y+dy*(I.r+34)};
+  if(d.me||(d.human&&!o.pl.some(x=>x.me)&&G.human<0))G.human=i;G.players.push(pl)});
+ G.tm=G.players.map(p=>p.team);
+ homes.forEach((I,k)=>{if(!taken.has(k))G.m.push({x:I.x,y:I.y})});
+ bake();
+ for(const pl of G.players){spawn(pl,'miner');spawn(pl,'miner');spawn(pl,'inf');spawn(pl,'inf')}
+ const zmin=Math.min(VW,VH)/WS*.95;
+ if(G.human>=0){const h=G.players[G.human].hq;const hd=G.players[G.human].dir;cam.z=Math.max(zmin,VH/760);cam.x=h.x+hd.x*120;cam.y=h.y+hd.y*120+45/cam.z;autoCam=false}
+ else{cam.x=C;cam.y=C;cam.z=Math.max(zmin,VH/(G.mode=='demo'?900:1100));autoCam=true}
+}
+
+function spawn(pl,t){const T=UT[t];let x,y;
+ if(T.dom=='sea'||T.dom=='sub'){x=pl.harbor.x+rnd(-20,20);y=pl.harbor.y+rnd(-20,20)}else{const a=Math.random()*TAU;x=pl.hq.x+Math.cos(a)*50;y=pl.hq.y+Math.sin(a)*50}
+ const mh=Math.round(T.hp*(pl.emp=='steel'&&t=='tank'?1.3:1));
+ const u={id:UID++,p:pl.i,t,x,y,hp:mh,mh,cd:Math.random(),ang:Math.atan2(pl.dir.y,pl.dir.x),tg:null,st:'go',carry:0,mt:0,slow:0,rt:Math.random()*.3,ox:rnd(-40,40),oy:rnd(-40,40),sd:0};
+ u.goal=pl.human&&pl.ord[grp(t)]||rally(pl,t);G.units.push(u);pl.n++;return u}
+
+function queue(pl,t){const c=cost(pl,t);if(pl.gold<c||pl.n+pl.q.length>=CAP||pl.q.length>=8)return false;pl.gold-=c;pl.q.push(t);return true}
+
+function move(u,tx,ty,sp,dt){const T=UT[u.t],sea=T.dom=='sea'||T.dom=='sub';
+ if(sea){const I=islandAt(tx,ty,T.r+8);if(I){let ex=u.x-I.x,ey=u.y-I.y;const ed=Math.hypot(ex,ey)||1;tx=I.x+ex/ed*(I.r+T.r+12);ty=I.y+ey/ed*(I.r+T.r+12)}}
+ let dx=tx-u.x,dy=ty-u.y;const d=Math.hypot(dx,dy);if(d<1)return;dx/=d;dy/=d;const st=Math.min(sp*dt,d);
+ if(sea){const I=islandAt(u.x+dx*(st+6),u.y+dy*(st+6),T.r+6);
+  if(I){let ox=u.x-I.x,oy=u.y-I.y;const od=Math.hypot(ox,oy)||1;ox/=od;oy/=od;let tx2=-oy,ty2=ox;
+   if(!u.sd)u.sd=(tx2*dx+ty2*dy<0)?-1:1;dx=tx2*u.sd;dy=ty2*u.sd;u.x+=dx*st;u.y+=dy*st;
+   const ex=u.x-I.x,ey=u.y-I.y,ed=Math.hypot(ex,ey),need=I.r+T.r+6;if(ed<need){u.x=I.x+ex/ed*need;u.y=I.y+ey/ed*need}}
+  else{u.sd=0;u.x+=dx*st;u.y+=dy*st}}
+ else{u.x+=dx*st;u.y+=dy*st}
+ u.ang=Math.atan2(dy,dx);u.x=Math.max(20,Math.min(WS-20,u.x));u.y=Math.max(20,Math.min(WS-20,u.y))}
+
+function findTarget(u,R){const H=UT[u.t].hit;let best=null,bd=R;
+ for(const e of G.units){if(!foe(e.p,u.p)||e.hp<=0)continue;const ax=Math.abs(e.x-u.x),ay=Math.abs(e.y-u.y);if(ax>bd||ay>bd)continue;if(!H.includes(cls(e)))continue;const d=Math.hypot(ax,ay);if(d<bd){bd=d;best=e}}
+ if(H.includes('hq'))for(const pl of G.players){if(!pl.alive||!foe(pl.i,u.p))continue;const d=dist(u,pl.hq)-pl.hq.r;if(d<bd){bd=d;best=pl.hq}}
+ return best}
+
+function upUnit(u,dt){const T=UT[u.t],pl=G.players[u.p];
+ if(T.dom=='land')u.boat=!islandAt(u.x,u.y,0);
+ if(u.slow>0)u.slow-=dt;
+ const sp=T.sp*(pl.emp=='steel'?.95:1)*(pl.emp=='thunder'&&u.t=='jet'?1.2:1)*(u.slow>0?.6:1)*(u.boat?.7:1);
+ if(u.t=='miner'){upMiner(u,pl,sp,dt);return}
+ u.cd-=dt;u.rt-=dt;
+ if(u.tg&&(u.tg.hp<=0||dist(u,u.tg)>T.rg+300))u.tg=null;
+ if(u.rt<=0){u.rt=.3+Math.random()*.2;const t=findTarget(u,T.rg+140);if(t&&(!u.tg||(t!==u.tg&&dist(u,t)<dist(u,u.tg)-40)))u.tg=t}
+ if(u.tg){const t=u.tg,d=dist(u,t)-(t.hq?t.r:0);
+  if(d>T.rg*.92)move(u,t.x,t.y,sp,dt);
+  else{u.ang=Math.atan2(t.y-u.y,t.x-u.x);if(u.cd<=0){u.cd=T.cd;shoot(u,t)}}}
+ else if(u.goal){const gx=u.goal.x+u.ox,gy=u.goal.y+u.oy;if(Math.hypot(gx-u.x,gy-u.y)>8)move(u,gx,gy,sp,dt)}}
+
+function nearMine(pl){const s=G.m.slice().sort((a,b)=>dist(a,pl.hq)-dist(b,pl.hq));return s[Math.random()<.6?0:Math.min(1,s.length-1)]}
+function upMiner(u,pl,sp,dt){
+ if(u.st=='go'){if(!u.mi)u.mi=nearMine(pl);const tx=u.mi.x+u.ox*.35,ty=u.mi.y+u.oy*.35;if(Math.hypot(tx-u.x,ty-u.y)>6)move(u,tx,ty,sp,dt);else{u.st='dig';u.mt=2.5}}
+ else if(u.st=='dig'){u.mt-=dt;if(u.mt<=0){u.carry=Math.round(55*(1+.25*pl.tech.mine)*(pl.emp=='mech'?1.4:1));u.st='back';if(Math.random()<.2)u.mi=null}}
+ else{const h=pl.hq;if(Math.hypot(h.x-u.x,h.y-u.y)>40)move(u,h.x,h.y,sp,dt);else{const g=Math.round(u.carry*pl.mult);pl.gold+=g;if(pl.i===G.human){G.fx.push({k:'tx',x:h.x,y:h.y-50,t:0,d:1.2,s:'+'+g});snd('coin',h.x,h.y)}u.carry=0;u.st='go'}}}
+
+function shoot(u,t){const T=UT[u.t],pl=G.players[u.p];let dm=T.dmg*(1+.15*pl.tech.atk);
+ if(pl.emp=='sea'&&(u.t=='sub'||u.t=='ship'))dm*=1.25;if(pl.emp=='thunder'&&u.t=='jet')dm*=1.2;
+ if(!t.hq&&T.bonus&&T.bonus[t.t])dm*=T.bonus[t.t];
+ hit(u.p,t,dm);
+ if(T.splash)for(const e of G.units){if(e===t||!foe(e.p,u.p)||e.hp<=0)continue;if(Math.abs(e.x-t.x)>T.splash||Math.abs(e.y-t.y)>T.splash)continue;if(T.hit.includes(cls(e)))hit(u.p,e,dm*.5)}
+ if(G.fx.length<600){const big=u.t=='ship'||u.t=='tank';fx({k:'ln',x1:u.x,y1:u.y,x2:t.x+rnd(-6,6),y2:t.y+rnd(-6,6),t:0,d:big?.18:.08,c:u.t=='sub'?'#9ff':big?'#ffd36b':'#fff3b0',w:big?4:2});if(T.splash)fx({k:'bm',x:t.x,y:t.y,t:0,d:.35,r:T.splash*.8})}
+ snd('shot',u.x,u.y)}
+
+function hit(pi,t,dm){const owner=G.players[t.p];dm*=1-.12*owner.tech.def;if(!t.hq&&t.boat)dm*=1.3;t.hp-=dm;
+ if(!t.hq&&G.players[pi].emp=='frost')t.slow=1.5;
+ if(t.hp<=0&&!t.dead){t.dead=1;G.players[pi].kills++;
+  if(t.hq){fx({k:'bm',x:t.x,y:t.y,t:0,d:1.4,r:140});killPlayer(owner,G.players[pi])}
+  else{fx({k:'bm',x:t.x,y:t.y,t:0,d:.5,r:UT[t.t].r*2.2});snd('boom',t.x,t.y)}}}
+
+function killPlayer(pl,by){pl.alive=false;pl.q=[];
+ for(const u of G.units)if(u.p===pl.i&&u.hp>0){u.hp=0;u.dead=1;fx({k:'bm',x:u.x,y:u.y,t:0,d:.6,r:20})}
+ if(G.mode!='demo')say(by?`${pl.name} 被 ${by.name} 消灭了！`:`${pl.name} 被消灭了！`,1);snd('big');
+ const alive=G.players.filter(p=>p.alive);
+ if(new Set(alive.map(p=>p.team)).size<=1)return endGame(alive[0]);
+ if(pl.i===G.human)setTimeout(()=>dialog('主城被摧毁了',G.net?'<p>队友还在的话可以接着看他打。</p>':'<p>你可以接着看电脑们打完。</p>',G.net?[['继续观战',layout],['退出联网',leaveNet]]:[['继续观战',()=>{G.paused=false;layout()}],['重新开始',restart],['回到菜单',toMenu]]),1200)}
+
+function endGame(w){if(G.over)return;G.over=true;G.win=w?w.i:-1;
+ if(G.mode=='demo'){setTimeout(()=>{if(G.mode=='demo')demo()},4000);return}
+ showEnd(w)}
+function showEnd(w){const human=G.human>=0,mine=w&&human&&G.tm[w.i]===G.tm[G.human];
+ const wn=w?(G.players.filter(p=>p.alive&&G.tm[p.i]===G.tm[w.i]).map(p=>p.name).join('、')||w.name):'';
+ const title=!w?'平局':human?(mine?'胜利！':'失败…'):`${wn} 赢了！`;const wnE=esc(wn);
+ const rk=G.players.slice().sort((a,b)=>b.alive-a.alive||b.kills-a.kills).map(p=>`<div class="rk"><i class="dot" style="background:${p.col}"></i>${esc(p.name)}（${EMP[p.emp].n}）· 消灭 ${p.kills}</div>`).join('');
+ setTimeout(()=>dialog(title,`<p>${w&&human?wnE+' 赢了 · ':''}用时 ${fmt(G.t)}</p>${rk}`,G.net?[['回到联网大厅',backLobby],['退出联网',leaveNet]]:[['再来一局',restart],['回到菜单',toMenu]]),1500)}
+
+const FXC=['#9ff','#ffd36b','#fff3b0','#bfefff','#ffe08a'];
+function fx(f){G.fx.push(f);if(G.netfx&&G.netfx.length<80){const r=Math.round;G.netfx.push(f.k=='ln'?[0,r(f.x1),r(f.y1),r(f.x2),r(f.y2),FXC.indexOf(f.c),f.w,r(f.d*100)]:[1,r(f.x),r(f.y),r(f.r),r(f.d*100),f.lava?1:0,r(-f.t*100)])}}
+function erupt(){say('轰！火山喷发了！',1);snd('big');
+ for(const u of G.units){if(UT[u.t].dom=='air'||u.hp<=0)continue;if(Math.hypot(u.x-C,u.y-C)<330){u.hp-=150;if(u.hp<=0){u.dead=1;fx({k:'bm',x:u.x,y:u.y,t:0,d:.6,r:24})}}}
+ for(let i=0;i<14;i++){const a=Math.random()*TAU,r=Math.random()*300;fx({k:'bm',x:C+Math.cos(a)*r,y:C+Math.sin(a)*r,t:-Math.random()*.6,d:1,r:60+Math.random()*50,lava:1})}}
+
+/* ---------- 电脑 AI ---------- */
+function ai(pl){const S=STY[pl.sty],h=pl.hq;
+ const my=G.units.filter(u=>u.p===pl.i),army=my.filter(u=>u.t!='miner');
+ const miners=my.length-army.length+pl.q.filter(x=>x=='miner').length;
+ const tl=pl.tech.atk+pl.tech.def+pl.tech.mine,save=tl<9&&G.t>150*(tl+1);
+ if(!save&&pl.q.length<2&&pl.n+pl.q.length<CAP){const t=miners<S.miners+(pl.emp=='mech'?2:0)?'miner':pickUnit(pl,S);if(pl.gold>=cost(pl,t))queue(pl,t)}
+ if(pl.gold>S.tg||save){const ks=Object.keys(TECH).filter(k=>pl.tech[k]<3).sort((a,b)=>pl.tech[a]-pl.tech[b]);if(ks.length){const k=S.eco&&pl.tech.mine<3?'mine':ks[0],c=TC[pl.tech[k]];if(pl.gold-c>(save?0:150)){pl.gold-=c;pl.tech[k]++}}}
+ let threat=null;for(const e of G.units){if(foe(e.p,pl.i)&&e.t!='miner'&&e.hp>0&&Math.abs(e.x-h.x)<480&&Math.abs(e.y-h.y)<480&&dist(e,h)<480){threat=e;break}}
+ for(const u of army){if(!u.role)u.role=Math.random()<S.keep?'home':'mid';if(u.role=='atk'&&!G.players[u.tp].alive)u.role='mid'}
+ if(threat){for(const u of army)if(u.role!='atk'||dist(u,h)<700)u.goal={x:threat.x,y:threat.y}}
+ else for(const u of army){if(u.role=='home')u.goal=rally(pl,u.t);else if(u.role=='mid')u.goal=midPt(pl)}
+ const power=army.reduce((s,u)=>s+UT[u.t].c,0);
+ if(!threat&&power>=S.at*Math.max(.45,1-G.t/700)&&G.t-pl.lastAtk>20){const foes=G.players.filter(p=>p.alive&&foe(p.i,pl.i));if(foes.length){
+  const tgt=pl.sty=='rush'?foes.sort((a,b)=>(a.hq.hp+a.n*60)-(b.hq.hp+b.n*60))[0]:foes.sort((a,b)=>dist(a.hq,h)-dist(b.hq,h))[0];
+  pl.lastAtk=G.t;let keep=Math.round(army.length*S.keep);army.sort((a,b)=>(b.role=='home')-(a.role=='home'));
+  for(const u of army){if(keep>0&&u.role!='atk'){keep--;u.role='home';continue}u.role='atk';u.tp=tgt.i;u.goal={x:tgt.hq.x,y:tgt.hq.y}}}}}
+function pickUnit(pl,S){const w={...S.mix};for(const[k,v]of Object.entries(EMP[pl.emp].fav))w[k]=(w[k]||0)+v;
+ let es=0,ej=0;for(const u of G.units){if(!foe(u.p,pl.i))continue;if(u.t=='sub'||u.t=='ship')es++;else if(u.t=='jet')ej++}
+ if(es>4){w.sub+=2;w.ship+=1}if(ej>3)w.rocket+=3;
+ let s=0;for(const k in w)s+=w[k];let r=Math.random()*s;for(const k in w){r-=w[k];if(r<=0)return k}return'inf'}
+
+/* ---------- 主循环 ---------- */
+function step(dt){G.t+=dt;
+ for(const pl of G.players){if(!pl.alive||G.over)continue;
+  pl.gold+=4*dt*pl.mult;
+  if(pl.q.length){pl.pt+=dt;const t=pl.q[0];if(pl.pt>=btime(pl,t)){if(pl.n<CAP)spawn(pl,t);pl.q.shift();pl.pt=0}}
+  const h=pl.hq;h.cd-=dt;if(h.cd<=0){let best=null,bd=260;for(const e of G.units){if(!foe(e.p,pl.i)||e.hp<=0||UT[e.t].dom=='sub')continue;const d=dist(e,h);if(d<bd){bd=d;best=e}}
+   if(best){h.cd=1;hit(pl.i,best,24*(pl.emp=='frost'?2:1)*(1+.15*pl.tech.atk));if(G.fx.length<600)fx({k:'ln',x1:h.x,y1:h.y-20,x2:best.x,y2:best.y,t:0,d:.12,c:pl.emp=='frost'?'#bfefff':'#ffe08a',w:4})}else h.cd=.3}
+  if(!pl.human){pl.aiT-=dt;if(pl.aiT<=0){pl.aiT=G.diff=='hard'?.6:1;ai(pl)}}}
+ for(const u of G.units)if(u.hp>0)upUnit(u,dt);
+ G.units=G.units.filter(u=>u.hp>0);
+ for(const pl of G.players)pl.n=0;for(const u of G.units)G.players[u.p].n++;
+ if(G.mapk=='volcano'&&!G.over){G.vt-=dt;if(G.vt<6&&!G.warned){G.warned=1;say('火山要喷发了！快离开中间！',1)}if(G.vt<=0){G.vt=75;G.warned=0;erupt()}}
+ for(const f of G.fx)f.t+=dt;G.fx=G.fx.filter(f=>f.t<f.d)}
+
+let last=performance.now();
+function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;
+ if(G){if(G.mirror)mirrorTick(dt);else if(!G.paused)for(let k=0;k<G.speed;k++)step(dt);camUpdate(dt);draw();hudT-=dt;if(hudT<=0){hudT=.2;hud()}}
+ requestAnimationFrame(frame)}
+
+/* ---------- 镜头 ---------- */
+let hot={x:C,y:C},hotT=0;
+function camUpdate(dt){
+ if(autoCam&&!G.paused){hotT-=dt;if(hotT<=0){hotT=1.5;const f=G.units.filter(u=>u.tg);if(f.length){let best=null,bn=0;for(let i=0;i<12;i++){const a=pick(f);let n=0,sx=0,sy=0;for(const b of f)if(Math.abs(b.x-a.x)<350&&Math.abs(b.y-a.y)<350){n++;sx+=b.x;sy+=b.y}if(n>bn){bn=n;best={x:sx/n,y:sy/n}}}hot=best}else hot={x:C,y:C}}
+  cam.x+=(hot.x-cam.x)*Math.min(1,dt*1.2);cam.y+=(hot.y-cam.y)*Math.min(1,dt*1.2)}
+ const zmin=Math.min(VW,VH)/WS*.95;cam.z=Math.max(zmin,Math.min(2.2,cam.z));cam.x=Math.max(0,Math.min(WS,cam.x));cam.y=Math.max(0,Math.min(WS,cam.y))}
+function inView(x,y,p){const z=cam.z;return Math.abs(x-cam.x)<VW/2/z+p&&Math.abs(y-cam.y)<VH/2/z+p}
+
+/* ---------- 画面 ---------- */
+const isl=document.createElement('canvas'),IS=.75;
+function blob(g,I,r,R,col){g.fillStyle=col;g.beginPath();const s=R()*10;for(let k=0;k<=60;k++){const a=k/60*TAU,rr=r*(1+.035*Math.sin(a*3+s)+.022*Math.sin(a*7+s*2));const x=I.x+Math.cos(a)*rr,y=I.y+Math.sin(a)*rr;k?g.lineTo(x,y):g.moveTo(x,y)}g.fill()}
+function tree(g,x,y,r){g.fillStyle='rgba(0,0,0,.22)';g.beginPath();g.ellipse(x+4,y+5,r,r*.7,0,0,TAU);g.fill();g.fillStyle='#2f7a34';g.beginPath();g.arc(x,y,r,0,TAU);g.fill();g.fillStyle='#4fa24a';g.beginPath();g.arc(x-r*.3,y-r*.3,r*.5,0,TAU);g.fill()}
+function bake(){isl.width=isl.height=WS*IS;const g=isl.getContext('2d');g.setTransform(IS,0,0,IS,0,0);const R=rng(7);
+ for(const I of G.is){const gr=g.createRadialGradient(I.x,I.y,I.r*.85,I.x,I.y,I.r+75);gr.addColorStop(0,'rgba(110,215,220,.55)');gr.addColorStop(1,'rgba(110,215,220,0)');g.fillStyle=gr;g.beginPath();g.arc(I.x,I.y,I.r+75,0,TAU);g.fill()}
+ for(const I of G.is){
+  if(I.k=='reef'){blob(g,I,I.r+2,R,'#f6c9a8');for(let k=0;k<14;k++){const a=R()*TAU,d=R()*(I.r-14);g.fillStyle=pick(['#ff7f6e','#ff9fb8','#ffb347','#e85d75']);g.beginPath();g.arc(I.x+Math.cos(a)*d,I.y+Math.sin(a)*d,4+R()*6,0,TAU);g.fill()}continue}
+  blob(g,I,I.r+2,R,'#efd08c');blob(g,I,I.r-18,R,'#5aa548');
+  for(let k=0;k<I.r/2.5;k++){const a=R()*TAU,d=Math.sqrt(R())*(I.r-34);g.fillStyle=R()<.5?'rgba(35,105,40,.3)':'rgba(150,205,95,.25)';g.beginPath();g.arc(I.x+Math.cos(a)*d,I.y+Math.sin(a)*d,6+R()*16,0,TAU);g.fill()}
+  if(I.k=='volcano'){const gr=g.createRadialGradient(I.x,I.y,20,I.x,I.y,I.r*.6);gr.addColorStop(0,'#3d2b24');gr.addColorStop(.5,'#6b574b');gr.addColorStop(1,'rgba(107,87,75,0)');g.fillStyle=gr;g.beginPath();g.arc(I.x,I.y,I.r*.6,0,TAU);g.fill();g.fillStyle='#24170f';g.beginPath();g.arc(I.x,I.y,62,0,TAU);g.fill()}
+  const n=I.k=='home'?18:30;for(let k=0;k<n;k++){const a=R()*TAU,d=(.35+R()*.6)*(I.r-28),x=I.x+Math.cos(a)*d,y=I.y+Math.sin(a)*d;
+   if(I.k=='home'&&d<90)continue;if(I.k=='volcano'&&d<I.r*.62)continue;if(G.m.some(m=>Math.hypot(m.x-x,m.y-y)<55))continue;tree(g,x,y,8+R()*7)}}}
+function circ(x,y,r,f){ctx.fillStyle=f;ctx.beginPath();ctx.arc(x,y,r,0,TAU);ctx.fill();ctx.strokeStyle='rgba(0,0,0,.55)';ctx.lineWidth=2;ctx.stroke()}
+function hpbar(x,y,w,p){ctx.fillStyle='rgba(0,0,0,.6)';ctx.fillRect(x-w/2-1,y-1,w+2,6);ctx.fillStyle=p>.5?'#4ee06b':p>.25?'#ffc43d':'#ff4b3a';ctx.fillRect(x-w/2,y,w*Math.max(0,p),4)}
+function crys(x,y,h,c1,c2){ctx.fillStyle=c1;ctx.beginPath();ctx.moveTo(x,y-h);ctx.lineTo(x+h*.38,y);ctx.lineTo(x,y+h*.3);ctx.closePath();ctx.fill();ctx.fillStyle=c2;ctx.beginPath();ctx.moveTo(x,y-h);ctx.lineTo(x-h*.38,y);ctx.lineTo(x,y+h*.3);ctx.closePath();ctx.fill()}
+function drawMine(m){const p=.6+.4*Math.sin(G.t*2+m.x);const g=ctx.createRadialGradient(m.x,m.y,4,m.x,m.y,40);g.addColorStop(0,`rgba(120,250,255,${.5*p})`);g.addColorStop(1,'rgba(120,250,255,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(m.x,m.y,40,0,TAU);ctx.fill();
+ crys(m.x-12,m.y+4,20,'#5fd4ff','#b8f6ff');crys(m.x+11,m.y+6,16,'#9b7bff','#d4c6ff');crys(m.x,m.y,28,'#3cc7f0','#a6f1ff')}
+function drawHQ(pl){const h=pl.hq;
+ ctx.save();ctx.translate(pl.harbor.x,pl.harbor.y);ctx.rotate(Math.atan2(pl.dir.y,pl.dir.x));ctx.fillStyle='#8a5a32';ctx.fillRect(-52,-9,62,18);ctx.fillStyle='#6b4325';for(let k=-48;k<8;k+=12)ctx.fillRect(k,-9,2,18);ctx.restore();
+ if(!pl.alive){ctx.fillStyle='rgba(40,40,40,.8)';ctx.beginPath();ctx.arc(h.x,h.y,36,0,TAU);ctx.fill();ctx.fillStyle='rgba(90,90,90,.8)';ctx.fillRect(h.x-20,h.y-8,16,16);ctx.fillRect(h.x+6,h.y-2,12,12);return}
+ ctx.save();ctx.translate(h.x,h.y);ctx.fillStyle='rgba(0,0,0,.25)';ctx.fillRect(-28,-24,66,62);
+ ctx.fillStyle='#ddd3be';ctx.fillRect(-32,-32,64,64);ctx.strokeStyle='#8d8270';ctx.lineWidth=2;ctx.strokeRect(-32,-32,64,64);
+ for(const[a,b]of[[-32,-32],[32,-32],[-32,32],[32,32]]){ctx.beginPath();ctx.arc(a,b,11,0,TAU);ctx.fillStyle=pl.emp=='frost'?'#cfeeff':'#c3b79f';ctx.fill();ctx.stroke()}
+ ctx.fillStyle=pl.col;ctx.fillRect(-19,-19,38,38);ctx.fillStyle='rgba(255,255,255,.28)';ctx.fillRect(-19,-19,38,9);
+ ctx.strokeStyle='#2a2a2a';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(0,-8);ctx.lineTo(0,-64);ctx.stroke();
+ const w=Math.sin(G.t*4+pl.i)*5;ctx.fillStyle=pl.col;ctx.beginPath();ctx.moveTo(0,-64);ctx.quadraticCurveTo(18,-66+w,34,-58);ctx.lineTo(0,-46);ctx.fill();ctx.strokeStyle='rgba(0,0,0,.4)';ctx.lineWidth=1.5;ctx.stroke();
+ ctx.restore();hpbar(h.x,h.y+48,90,h.hp/h.mh);
+ ctx.font='700 22px "Noto Sans SC",sans-serif';ctx.textAlign='center';ctx.lineWidth=5;ctx.strokeStyle='rgba(0,0,0,.65)';ctx.strokeText(pl.name,h.x,h.y+80);ctx.fillStyle='#fff';ctx.fillText(pl.name,h.x,h.y+80)}
+function sh(w,h,ox,oy){ctx.fillStyle='rgba(0,0,0,.28)';ctx.beginPath();ctx.ellipse(ox||2,oy||4,w,h,0,0,TAU);ctx.fill()}
+function poly(pts,f,st){ctx.beginPath();for(let k=0;k<pts.length;k+=2)k?ctx.lineTo(pts[k],pts[k+1]):ctx.moveTo(pts[k],pts[k+1]);ctx.closePath();if(f){ctx.fillStyle=f;ctx.fill()}if(st){ctx.strokeStyle=st;ctx.lineWidth=1.6;ctx.stroke()}}
+function jet(r,col,shadow){const L=r*1.55,dk='rgba(0,0,0,.55)',sf=shadow?'rgba(0,0,0,.22)':null;
+ poly([r*.25,-r*.22,-r*.45,-r*1.45,-r*.85,-r*1.4,-r*.55,-r*.2,-r*.55,r*.2,-r*.85,r*1.4,-r*.45,r*1.45,r*.25,r*.22],sf||col,shadow?null:dk);
+ poly([-L*.62,-r*.12,-L*.98,-r*.62,-L*1.1,-r*.58,-L*1.0,0,-L*1.1,r*.58,-L*.98,r*.62,-L*.62,r*.12],sf||col,shadow?null:dk);
+ ctx.beginPath();ctx.moveTo(L,0);ctx.quadraticCurveTo(L*.7,-r*.3,L*.2,-r*.3);ctx.lineTo(-L*1.02,-r*.2);ctx.lineTo(-L*1.02,r*.2);ctx.lineTo(L*.2,r*.3);ctx.quadraticCurveTo(L*.7,r*.3,L,0);ctx.closePath();
+ ctx.fillStyle=sf||'#e7edf3';ctx.fill();if(shadow)return;ctx.strokeStyle=dk;ctx.lineWidth=1.6;ctx.stroke();
+ ctx.fillStyle=col;ctx.fillRect(-L*.9,-r*.08,L*1.2,r*.16);
+ ctx.fillStyle='#7fd3ff';ctx.beginPath();ctx.ellipse(L*.5,0,r*.38,r*.16,0,0,TAU);ctx.fill();ctx.fillStyle='rgba(255,255,255,.8)';ctx.beginPath();ctx.ellipse(L*.58,-r*.05,r*.14,r*.06,0,0,TAU);ctx.fill();
+ ctx.fillStyle=Math.sin(G.t*40)>0?'#ffb02e':'#ff6a1f';ctx.beginPath();ctx.ellipse(-L*1.12,0,r*.32,r*.13,0,0,TAU);ctx.fill()}
+function soldier(r,col,helm){ctx.fillStyle=col;ctx.beginPath();ctx.ellipse(-r*.1,0,r*.62,r,0,0,TAU);ctx.fill();ctx.strokeStyle='rgba(0,0,0,.55)';ctx.lineWidth=1.6;ctx.stroke();
+ ctx.fillStyle=helm;ctx.beginPath();ctx.arc(0,0,r*.58,0,TAU);ctx.fill();ctx.stroke();ctx.fillStyle='rgba(255,255,255,.35)';ctx.beginPath();ctx.arc(-r*.15,-r*.18,r*.22,0,TAU);ctx.fill()}
+function drawUnit(u){const T=UT[u.t],col=G.players[u.p].col,r=T.r;ctx.save();ctx.translate(u.x,u.y);
+ if(u.boat){ctx.save();ctx.rotate(u.ang);ctx.fillStyle='#8a5530';ctx.beginPath();ctx.moveTo(r+10,0);ctx.quadraticCurveTo(r,-r,-r-6,-r*.85);ctx.lineTo(-r-6,r*.85);ctx.quadraticCurveTo(r,r,r+10,0);ctx.fill();ctx.strokeStyle='#5b3518';ctx.lineWidth=2;ctx.stroke();ctx.fillStyle='rgba(255,255,255,.5)';ctx.fillRect(-r-16,-3,7,2);ctx.fillRect(-r-16,2,7,2);ctx.restore()}
+ if(u.slow>0){ctx.fillStyle='rgba(180,235,255,.45)';ctx.beginPath();ctx.arc(0,0,r+6,0,TAU);ctx.fill()}
+ switch(u.t){
+  case'miner':if(!u.boat)sh(r*.9,r*.6);ctx.rotate(u.ang);
+   if(u.carry){ctx.fillStyle='#6b4a2b';ctx.fillRect(-r*1.5,-r*.6,r*.8,r*1.2);crys(-r*1.1,0,r*.9,'#3cc7f0','#a6f1ff')}
+   ctx.strokeStyle='#7a4f27';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(-r*.2,r*.6);ctx.lineTo(r*1.3,-r*.5);ctx.stroke();
+   ctx.strokeStyle='#9aa5ae';ctx.lineWidth=3.5;ctx.beginPath();ctx.arc(r*1.3,-r*.5,r*.55,Math.PI*.15,Math.PI*1.05);ctx.stroke();
+   soldier(r,col,'#ffd23d');ctx.fillStyle='#fff8c0';ctx.beginPath();ctx.arc(r*.45,0,r*.17,0,TAU);ctx.fill();
+   if(u.st=='dig'&&Math.sin(G.t*14)>0){ctx.fillStyle='#bff';ctx.fillRect(r*1.6,-r*.9,4,4);ctx.fillRect(r*1.9,-r*.2,3,3)}break;
+  case'inf':if(!u.boat)sh(r*.9,r*.6);ctx.rotate(u.ang);ctx.fillStyle='#2c2c2c';ctx.fillRect(0,r*.28,r*1.7,r*.22);soldier(r,col,'#55693a');break;
+  case'rocket':if(!u.boat)sh(r*.9,r*.6);ctx.rotate(u.ang);soldier(r,col,'#55693a');ctx.fillStyle='#3b4a35';ctx.fillRect(-r*.9,-r*.72,r*2.6,r*.44);ctx.strokeStyle='rgba(0,0,0,.6)';ctx.lineWidth=1.4;ctx.strokeRect(-r*.9,-r*.72,r*2.6,r*.44);ctx.fillStyle='#ff7a3a';ctx.fillRect(r*1.55,-r*.66,r*.3,r*.32);break;
+  case'tank':if(!u.boat)sh(r*1.5,r*1.05);ctx.rotate(u.ang);ctx.fillStyle='#2a2f35';ctx.fillRect(-r*1.3,-r,r*2.6,r*.42);ctx.fillRect(-r*1.3,r*.58,r*2.6,r*.42);
+   ctx.fillStyle='#4a525b';for(let k=-r*1.2;k<r*1.3;k+=r*.35){ctx.fillRect(k-(G.t*20%(r*.35)),-r,2,r*.42);ctx.fillRect(k-(G.t*20%(r*.35)),r*.58,2,r*.42)}
+   ctx.fillStyle=col;ctx.fillRect(-r*1.1,-r*.62,r*2.2,r*1.24);ctx.strokeStyle='rgba(0,0,0,.5)';ctx.lineWidth=2;ctx.strokeRect(-r*1.1,-r*.62,r*2.2,r*1.24);
+   ctx.fillStyle='rgba(255,255,255,.22)';ctx.fillRect(-r*1.1,-r*.62,r*2.2,r*.3);ctx.fillStyle='#2a2f35';ctx.fillRect(r*.2,-r*.13,r*1.6,r*.26);circ(-r*.05,0,r*.52,col);ctx.fillStyle='rgba(0,0,0,.35)';ctx.beginPath();ctx.arc(-r*.2,0,r*.16,0,TAU);ctx.fill();break;
+  case'sub':ctx.rotate(u.ang);ctx.strokeStyle='rgba(255,255,255,.45)';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-r*1.8,-r*.4);ctx.lineTo(-r*2.8,-r*.7);ctx.moveTo(-r*1.8,r*.4);ctx.lineTo(-r*2.8,r*.7);ctx.stroke();
+   ctx.globalAlpha=.82;ctx.fillStyle='#16242f';ctx.beginPath();ctx.ellipse(0,0,r*1.8,r*.55,0,0,TAU);ctx.fill();ctx.fillStyle=col;ctx.fillRect(-r*1.3,-r*.12,r*2.3,r*.24);
+   ctx.fillStyle='#2d4256';ctx.beginPath();ctx.ellipse(r*.2,0,r*.45,r*.28,0,0,TAU);ctx.fill();poly([-r*1.7,0,-r*2.2,-r*.6,-r*2.05,0,-r*2.2,r*.6],'#16242f');ctx.globalAlpha=1;break;
+  case'ship':ctx.rotate(u.ang);ctx.fillStyle='rgba(255,255,255,.3)';ctx.beginPath();ctx.moveTo(-r*1.5,-r*.5);ctx.lineTo(-r*2.6,-r*.15);ctx.lineTo(-r*2.6,r*.15);ctx.lineTo(-r*1.5,r*.5);ctx.fill();
+   poly([-r*1.5,-r*.55,r*1.0,-r*.55,r*1.75,0,r*1.0,r*.55,-r*1.5,r*.55],'#8e9ba8','rgba(0,0,0,.5)');ctx.fillStyle=col;ctx.fillRect(-r*1.35,-r*.32,r*2.4,r*.64);
+   ctx.fillStyle='#eef2f5';ctx.fillRect(-r*.35,-r*.28,r*.6,r*.56);ctx.fillStyle='#6a7a88';ctx.fillRect(-r*.15,-r*.08,r*.25,r*.16);
+   for(const x of[r*.75,-r*.9]){circ(x,0,r*.26,'#5d6873');ctx.fillStyle='#3a434b';ctx.fillRect(x,-r*.06,r*.55,r*.12)}break;
+  case'jet':ctx.save();ctx.translate(16,26);ctx.rotate(u.ang);jet(r,col,1);ctx.restore();ctx.rotate(u.ang);jet(r,col,0);break}
+ ctx.restore();if(u.hp<u.mh)hpbar(u.x,u.y-r-12,r*2+8,u.hp/u.mh)}
+function draw(){ctx.setTransform(DPR,0,0,DPR,0,0);ctx.fillStyle='#0b3c68';ctx.fillRect(0,0,VW,VH);
+ const z=cam.z;ctx.setTransform(DPR*z,0,0,DPR*z,DPR*(VW/2-cam.x*z),DPR*(VH/2-cam.y*z));
+ const x0=cam.x-VW/2/z,x1=cam.x+VW/2/z,y0=cam.y-VH/2/z,y1=cam.y+VH/2/z,t=G.t;
+ ctx.fillStyle='#072a4b';if(x0<0)ctx.fillRect(x0,y0,-x0,y1-y0);if(x1>WS)ctx.fillRect(WS,y0,x1-WS,y1-y0);if(y0<0)ctx.fillRect(x0,y0,x1-x0,-y0);if(y1>WS)ctx.fillRect(x0,WS,x1-x0,y1-WS);
+ ctx.strokeStyle='rgba(255,255,255,.08)';ctx.lineWidth=2;ctx.beginPath();const s=150;
+ for(let gx=Math.floor(x0/s)*s;gx<x1;gx+=s)for(let gy=Math.floor(y0/s)*s;gy<y1;gy+=s){const o=Math.abs((gx*7+gy*13)%97)/97,wx=gx+o*70+Math.sin(t*.7+o*6)*12,wy=gy+o*90;ctx.moveTo(wx,wy);ctx.quadraticCurveTo(wx+14,wy-7,wx+28,wy)}ctx.stroke();
+ ctx.drawImage(isl,0,0,WS,WS);
+ if(G.mapk=='volcano'){const p=.5+.5*Math.sin(t*3),g=ctx.createRadialGradient(C,C,5,C,C,70);g.addColorStop(0,'#ffe27a');g.addColorStop(.5,`rgba(255,110,30,${.7+.3*p})`);g.addColorStop(1,'rgba(255,60,20,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(C,C,70,0,TAU);ctx.fill();
+  if(G.vt<6){ctx.strokeStyle=`rgba(255,60,40,${.5+.5*Math.sin(t*10)})`;ctx.lineWidth=8;ctx.setLineDash([30,20]);ctx.beginPath();ctx.arc(C,C,330,0,TAU);ctx.stroke();ctx.setLineDash([])}}
+ for(const m of G.m)if(inView(m.x,m.y,50))drawMine(m);
+ for(const pl of G.players)if(inView(pl.hq.x,pl.hq.y,120))drawHQ(pl);
+ const vis=G.units.filter(u=>inView(u.x,u.y,40)),L={sub:0,sea:1,land:2,air:3};vis.sort((a,b)=>L[UT[a.t].dom]-L[UT[b.t].dom]);for(const u of vis)drawUnit(u);
+ for(const f of G.fx){if(f.t<0)continue;const k=f.t/f.d;
+  if(f.k=='ln'){ctx.globalAlpha=1-k;ctx.strokeStyle=f.c;ctx.lineWidth=f.w;ctx.beginPath();ctx.moveTo(f.x1,f.y1);ctx.lineTo(f.x2,f.y2);ctx.stroke()}
+  else if(f.k=='bm'){if(!inView(f.x,f.y,f.r))continue;ctx.globalAlpha=1-k;ctx.fillStyle=f.lava?'#ff5a1f':'#ff9a2e';ctx.beginPath();ctx.arc(f.x,f.y,f.r*(.35+k*.75),0,TAU);ctx.fill();ctx.fillStyle=f.lava?'#ffd23d':'#fff2b0';ctx.beginPath();ctx.arc(f.x,f.y,f.r*(.18+k*.3),0,TAU);ctx.fill();ctx.globalAlpha=(1-k)*.5;ctx.fillStyle='#333';ctx.beginPath();ctx.arc(f.x+8,f.y-10-k*20,f.r*(.3+k*.5),0,TAU);ctx.fill()}
+  else if(f.k=='tx'){ctx.globalAlpha=1-k;ctx.font='700 26px "Noto Sans SC",sans-serif';ctx.textAlign='center';ctx.fillStyle='#ffc43d';ctx.strokeStyle='rgba(0,0,0,.6)';ctx.lineWidth=4;ctx.strokeText(f.s,f.x,f.y-k*40);ctx.fillText(f.s,f.x,f.y-k*40)}
+  else if(f.k=='mk'){ctx.globalAlpha=1-k;ctx.strokeStyle='#ffc43d';ctx.lineWidth=5;ctx.beginPath();ctx.arc(f.x,f.y,60*(1-k)+12,0,TAU);ctx.stroke();ctx.beginPath();ctx.moveTo(f.x-14,f.y);ctx.lineTo(f.x+14,f.y);ctx.moveTo(f.x,f.y-14);ctx.lineTo(f.x,f.y+14);ctx.stroke()}}
+ ctx.globalAlpha=1}
+function drawMini(){const W=mini.width;if(!W)return;const s=W/WS;mx.setTransform(1,0,0,1,0,0);mx.fillStyle='#0b3c68';mx.fillRect(0,0,W,W);mx.setTransform(s,0,0,s,0,0);
+ for(const I of G.is){mx.fillStyle=I.k=='reef'?'#f6c3a6':I.k=='volcano'?'#8b6f5c':'#d9c27f';mx.beginPath();mx.arc(I.x,I.y,I.r,0,TAU);mx.fill()}
+ mx.fillStyle='#7ef9ff';for(const m of G.m)mx.fillRect(m.x-25,m.y-25,50,50);
+ for(const u of G.units){mx.fillStyle=G.players[u.p].col;mx.fillRect(u.x-18,u.y-18,36,36)}
+ for(const pl of G.players){if(!pl.alive)continue;mx.fillStyle=pl.col;mx.fillRect(pl.hq.x-70,pl.hq.y-70,140,140);mx.strokeStyle='#fff';mx.lineWidth=20;mx.strokeRect(pl.hq.x-70,pl.hq.y-70,140,140)}
+ mx.strokeStyle='#fff';mx.lineWidth=2/s;mx.strokeRect(cam.x-VW/2/cam.z,cam.y-VH/2/cam.z,VW/cam.z,VH/cam.z)}
+
+/* ---------- 界面 ---------- */
+const fmt=t=>String(Math.floor(t/60)).padStart(2,'0')+':'+String(Math.floor(t%60)).padStart(2,'0');
+function say(s,b){if(b&&G&&G.netev)G.netev.push(s);const m=$('#msg'),d=document.createElement('div');d.textContent=s;m.appendChild(d);while(m.children.length>3)m.firstChild.remove();setTimeout(()=>d.remove(),4000)}
+function me(){return G.human>=0&&G.players[G.human].alive?G.players[G.human]:null}
+function layout(){const p=me();$('#bar').hidden=!p;$('#side').hidden=!p;$('#goldP').hidden=!p;$('#popP').hidden=!p;$('#camB').hidden=!!p;$('#spdB').hidden=!!G.net;$('#tech').hidden=true;
+ if(!p){autoCam=true;$('#camB').classList.add('on')}resize()}
+$('#bar').innerHTML=UK.map(k=>`<button class="rb" data-u="${k}"><svg viewBox="0 0 30 20">${ICON[k]}</svg>${UT[k].n}<small></small><em hidden></em><i></i></button>`).join('');
+function hud(){if(!G||G.mode=='demo')return;const p=me();$('#clock').textContent=fmt(G.t);
+ const np=$('#netP');np.hidden=!G.net;if(G.net){let ms,txt;if(G.mirror){ms=Math.max(NET.rtt||0,NET.si||0);const old=performance.now()/1000-(G.last||0);txt=old>3?'网络断了…':`网络 ${Math.round(NET.rtt||0)}ms · ${NET.si?(1000/NET.si).toFixed(1):'-'}帧/秒`;if(old>3)ms=9999}else{const gs=NET.guests;ms=Math.max(0,...gs.map(g=>g.rtt||0));txt=gs.length?'网络 '+gs.map(g=>`${esc(g.nm)} ${g.rtt?g.rtt+'ms':'…'}`).join(' '):'无客人'}
+  np.textContent=txt;np.style.color=ms<250?'#5ee07a':ms<600?'#ffc43d':'#ff6b4a'}
+ if(p){$('#goldP').textContent='金币 '+Math.floor(p.gold);$('#popP').textContent=`兵力 ${p.n+p.q.length}/${CAP}`;
+  for(const b of document.querySelectorAll('.rb')){const k=b.dataset.u,c=cost(p,k),q=p.q.filter(x=>x==k).length;b.querySelector('small').textContent=c+' 金';b.classList.toggle('no',p.gold<c||p.n+p.q.length>=CAP);const em=b.querySelector('em');em.hidden=!q;em.textContent=q;b.querySelector('i').style.width=p.q[0]==k?Math.min(100,p.pt/btime(p,k)*100)+'%':'0'}
+  if(!$('#tech').hidden)renderTech()}
+ $('#board').innerHTML=G.players.slice().sort((a,b)=>b.alive-a.alive).map(pl=>`<div class="${pl.alive?'':'dead'}"><i class="dot" style="background:${pl.col}"></i>${esc(pl.name)}${G.net&&pl.i===G.human?'（你）':''}<span class="x">· ${pl.alive?'兵 '+pl.n:'已出局'}${G.human<0||!me()?' · 金 '+Math.floor(pl.gold):''}</span></div>`).join('');
+ drawMini()}
+function renderTech(){const p=me();if(!p)return;$('#tech').innerHTML='<b>科技升级</b>'+Object.keys(TECH).map(k=>{const lv=p.tech[k],c=TC[lv];return`<div class="tr"><div>${TECH[k][0]} Lv${lv}<small>${TECH[k][1]}</small></div>${lv<3?`<button data-t="${k}" ${p.gold<c?'disabled':''}>升级 ${c}</button>`:'<span>满级</span>'}</div>`}).join('')}
+function dialog(t,body,btns){if(G&&!G.net)G.paused=true;$('#dT').textContent=t;$('#dB').innerHTML=body;$('#dBtns').innerHTML=btns.map((b,i)=>`<button data-b="${i}">${b[0]}</button>`).join('');dlgFns=btns.map(b=>b[1]);$('#dlg').hidden=false}
+$('#dBtns').addEventListener('click',e=>{const b=e.target.closest('[data-b]');if(!b)return;$('#dlg').hidden=true;if(G&&!G.over)G.paused=false;dlgFns[+b.dataset.b]()});
+function restart(){newGame(G.o);$('#msg').innerHTML='';layout();if(G.human>=0)tips()}
+function toMenu(){demo();$('#hud').hidden=true;$('#menu').hidden=false}
+function demo(){const pl=Array.from({length:5},()=>({emp:pick(EK),sty:pick(SK)}));newGame({mode:'demo',map:pick(Object.keys(MAPS)),diff:'normal',pl});G.speed=2}
+function tips(){say('点地图 = 派兵过去 · 拖动 = 看地图 · 双指 = 缩放');clearTimeout(tipT);tipT=setTimeout(()=>{if(me())say('矿兵会自己去挖水晶，记得派兵保护他们！')},2500)}
+
+/* ---------- 指令（本机直接执行；联网客人发给房主执行） ---------- */
+function exec(pl,c){if(!pl||!pl.alive||!c)return null;const g=c.g||{land:1,sea:1,air:1},mine=u=>u.p===pl.i&&u.t!='miner'&&g[grp(u.t)];
+ if(c.a=='q')return UT[c.t]?queue(pl,c.t):false;
+ if(c.a=='go'){const x=+c.x,y=+c.y;if(!isFinite(x)||!isFinite(y))return 0;let n=0;for(const k in g)if(g[k])pl.ord[k]={x,y};for(const u of G.units)if(mine(u)){u.goal=pl.ord[grp(u.t)];u.tg=null;n++}return n}
+ if(c.a=='home'){for(const k in g)if(g[k])pl.ord[k]=null;for(const u of G.units)if(mine(u)){u.goal=rally(pl,u.t);u.tg=null}say(pl.name+(pl.name=='你'?'':' ')+'全军回家防守！',pl.i!==G.human);return 1}
+ if(c.a=='atk'){const foes=G.players.filter(p=>p.alive&&foe(p.i,pl.i)).sort((a,b)=>dist(a.hq,pl.hq)-dist(b.hq,pl.hq));if(!foes.length)return null;
+  const k=G.t-(pl.atkT||-99)<5?((pl.atkI||0)+1)%foes.length:0;pl.atkI=k;pl.atkT=G.t;const t=foes[k],pt={x:t.hq.x,y:t.hq.y};let n=0;
+  for(const kk in g)if(g[kk])pl.ord[kk]=pt;for(const u of G.units)if(mine(u)){u.goal=pt;u.tg=null;n++}
+  say(`${pl.name} 全军进攻 ${t.name}！`+(n?'':'（还没有兵）'),1);return t.name}
+ if(c.a=='tech'){const k=c.k;if(!TECH[k]||pl.tech[k]>=3)return false;const cc=TC[pl.tech[k]];if(pl.gold<cc)return false;pl.gold-=cc;pl.tech[k]++;say(`${pl.name} 的${TECH[k][0]}升到 Lv${pl.tech[k]}！`,pl.i!==G.human);return true}
+ return null}
+function act(c){const p=me();if(!p)return;c.g={...sel};
+ if(G.mirror){
+  if(c.a=='q'){const cc=cost(p,c.t);if(p.gold<cc||p.n+p.q.length>=CAP){say(p.n+p.q.length>=CAP?'兵力满了（最多 60）':'金币不够！');return}p.gold-=cc;p.q.push(c.t)}
+  if(c.a=='tech'){const cc=TC[p.tech[c.k]];if(p.tech[c.k]>=3||p.gold<cc)return;p.gold-=cc;p.tech[c.k]++}
+  netEmit('cmd',{...c,tok:NET.tok});snd(c.a=='tech'?'coin':'click');return}
+ const r=exec(p,c);
+ if(c.a=='q'){if(r)snd('click');else say(p.n+p.q.length>=CAP?'兵力满了（最多 60）':'金币不够！')}
+ else if(c.a=='go'&&!r)say(Object.values(sel).some(v=>v)?'还没有能打仗的兵，先招兵吧！':'先在右边选上陆军/海军/空军');
+ else snd(c.a=='tech'?'coin':'click')}
+$('#bar').addEventListener('click',e=>{const b=e.target.closest('.rb');if(b){act({a:'q',t:b.dataset.u});hud()}});
+$('#side').addEventListener('click',e=>{const b=e.target.closest('[data-g]');if(!b)return;sel[b.dataset.g]=!sel[b.dataset.g];b.classList.toggle('on',sel[b.dataset.g])});
+$('#homeB').onclick=()=>act({a:'home'});
+$('#atkB').onclick=()=>act({a:'atk'});
+$('#techB').onclick=()=>{const t=$('#tech');t.hidden=!t.hidden;$('#techB').classList.toggle('on',!t.hidden);if(!t.hidden)renderTech()};
+$('#tech').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(!b)return;act({a:'tech',k:b.dataset.t});renderTech()});
+$('#spdB').onclick=()=>{G.speed=G.speed==1?2:G.speed==2?4:1;$('#spdB').textContent=G.speed+'倍速'};
+$('#camB').onclick=()=>{autoCam=!autoCam;$('#camB').classList.toggle('on',autoCam)};
+$('#pauseB').onclick=()=>G.net?dialog('菜单','<p>联网中，游戏不会暂停。</p>',[['继续',()=>{}],[muted?'打开声音':'关掉声音',()=>{muted=!muted}],['退出联网',leaveNet]]):dialog('暂停一下','',[['继续',()=>{}],[muted?'打开声音':'关掉声音',()=>{muted=!muted}],['重新开始',restart],['回到菜单',toMenu]]);
+$('#board').onclick=()=>$('#board').classList.toggle('mini');
+
+function order(wx,wy){if(!me())return;act({a:'go',x:Math.round(wx),y:Math.round(wy)});
+ G.fx.push({k:'mk',x:wx,y:wy,t:0,d:1})}
+
+/* 触摸：拖动看地图、双指缩放、点一下派兵 */
+const ptrs=new Map();let pinch=null,gestMoved=false;
+cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);if(!ptrs.size)gestMoved=false;ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY});
+ if(ptrs.size==2){const[a,b]=[...ptrs.values()];pinch={d:Math.hypot(a.x-b.x,a.y-b.y)||1,z:cam.z};gestMoved=true}});
+cv.addEventListener('pointermove',e=>{const p=ptrs.get(e.pointerId);if(!p)return;const dx=e.clientX-p.x,dy=e.clientY-p.y;p.x=e.clientX;p.y=e.clientY;
+ if(ptrs.size==1){if(!gestMoved&&Math.hypot(p.x-p.sx,p.y-p.sy)>10)gestMoved=true;if(gestMoved){cam.x-=dx/cam.z;cam.y-=dy/cam.z;stopAuto()}}
+ else if(ptrs.size==2&&pinch){const[a,b]=[...ptrs.values()];cam.z=pinch.z*Math.hypot(a.x-b.x,a.y-b.y)/pinch.d;stopAuto()}});
+function up(e){const p=ptrs.get(e.pointerId);if(!p)return;ptrs.delete(e.pointerId);if(ptrs.size<2)pinch=null;
+ if(!ptrs.size&&!gestMoved&&e.type=='pointerup'&&G&&!G.paused){order(cam.x+(e.clientX-VW/2)/cam.z,cam.y+(e.clientY-VH/2)/cam.z)}}
+cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+cv.addEventListener('wheel',e=>{e.preventDefault();cam.z*=e.deltaY<0?1.12:.89;stopAuto()},{passive:false});
+function stopAuto(){if(autoCam&&G.mode!='demo'){autoCam=false;$('#camB').classList.remove('on')}}
+function miniPt(e){const r=mini.getBoundingClientRect();cam.x=(e.clientX-r.left)/r.width*WS;cam.y=(e.clientY-r.top)/r.height*WS;stopAuto()}
+mini.addEventListener('pointerdown',e=>{mini.setPointerCapture(e.pointerId);miniPt(e)});
+mini.addEventListener('pointermove',e=>{if(e.buttons||e.pointerType=='touch')miniPt(e)});
+
+/* ---------- 菜单 ---------- */
+const cfg={mode:'normal',map:'ring',you:'steel',n:3,ais:Array.from({length:8},()=>({emp:'rand',sty:'rand'}))};
+const opt=(v,t,c)=>`<option value="${v}" ${v==c?'selected':''}>${t}</option>`;
+function renderSetup(){
+ for(const b of document.querySelectorAll('#tabs button'))b.classList.toggle('on',b.dataset.mode==cfg.mode);
+ const m=cfg.mode,nm=m=='normal',net=m=='net',host=net&&NET.role=='host',guest=net&&NET.role=='guest';
+ $('#netBox').hidden=!net;$('#mapBox').hidden=net&&!host;$('#youBox').hidden=!(nm||net);$('#aiBox').hidden=net&&!host;$('#diffBox').hidden=!(nm||host);$('#teamBox').hidden=!host;$('#start').hidden=net&&!host;
+ $('#netBtns').hidden=!!NET.role;$('#leaveRow').hidden=!NET.role;$('#nmIn').disabled=!!NET.role;
+ if(net&&!roomNS&&!NET.role)$('#netSt').textContent='这个页面暂时连不上联网功能。请稍等几秒；还不行就用独立网页版打开。';
+ $('#maps').innerHTML=Object.entries(MAPS).map(([k,v])=>`<button class="card ${k==cfg.map?'on':''}" data-map="${k}"><b>${v.n}</b><small>${v.d}</small></button>`).join('');
+ $('#emps').innerHTML=EK.map(k=>`<button class="card ${k==cfg.you?'on':''}" data-emp="${k}"><b>${EMP[k].n}</b><small>${EMP[k].d}</small></button>`).join('');
+ const humans=net?1+NET.guests.length:nm?1:0,lo=nm?1:net?0:2,hi=net?8-humans:nm?7:8;cfg.n=Math.max(lo,Math.min(hi,cfg.n));$('#aiN').textContent=cfg.n;
+ $('#ais').innerHTML=Array.from({length:cfg.n},(_,i)=>{const a=cfg.ais[i];return`<div class="ai"><span><i class="dot" style="background:${COLORS[humans+i]}"></i>电脑${i+1}</span><select data-i="${i}" data-f="emp" aria-label="电脑${i+1}的帝国">${opt('rand','随机帝国',a.emp)}${EK.map(k=>opt(k,EMP[k].n,a.emp)).join('')}</select><select data-i="${i}" data-f="sty" aria-label="电脑${i+1}的打法">${opt('rand','随机打法',a.sty)}${SK.map(k=>opt(k,STY[k].n,a.sty)).join('')}</select></div>`}).join('');
+ renderLobby()}
+$('#tabs').onclick=e=>{const b=e.target.closest('[data-mode]');if(b){cfg.mode=b.dataset.mode;renderSetup()}};
+$('#maps').onclick=e=>{const b=e.target.closest('[data-map]');if(b){cfg.map=b.dataset.map;renderSetup()}};
+$('#emps').onclick=e=>{const b=e.target.closest('[data-emp]');if(b){cfg.you=b.dataset.emp;renderSetup()}};
+$('#ais').onchange=e=>{const s=e.target;cfg.ais[+s.dataset.i][s.dataset.f]=s.value};
+$('#minus').onclick=()=>{cfg.n--;renderSetup()};$('#plus').onclick=()=>{cfg.n++;renderSetup()};
+function audio(){try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();AC.resume()}catch(e){}}
+$('#start').onclick=()=>{
+ audio();if(cfg.mode=='net')return netStart();
+ const list=[],used=new Set();
+ if(cfg.mode=='normal'){list.push({emp:cfg.you,human:1,ci:0});used.add(cfg.you)}
+ for(let i=0;i<cfg.n;i++){let{emp,sty}=cfg.ais[i];if(emp=='rand'){const free=EK.filter(k=>!used.has(k));emp=pick(free.length?free:EK)}used.add(emp);if(sty=='rand')sty=pick(SK);list.push({emp,sty,ci:cfg.mode=='normal'?i+1:i})}
+ newGame({mode:cfg.mode,map:cfg.map,diff:cfg.mode=='normal'?$('#diff').value:'normal',pl:list});
+ enterHud();
+ if(G.human>=0)tips();else say('见证模式：坐好，看电脑们开打！')};
+let WL=null;async function wake(){try{if(navigator.wakeLock&&!WL){WL=await navigator.wakeLock.request('screen');WL.addEventListener('release',()=>WL=null)}}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState=='visible'&&G&&G.net)wake()});
+function enterHud(){if(G&&G.net)wake();$('#dlg').hidden=true;$('#menu').hidden=true;$('#hud').hidden=false;$('#msg').innerHTML='';$('#spdB').textContent='1倍速';layout()}
+
+
+/* ---------- 联网（房主算游戏，客人只显示和发指令） ---------- */
+const NET={role:null,room:null,code:'',tok:Math.random().toString(36).slice(2,10),on:false,guests:[],list:[],joined:0,hostPeer:null,lT:null,sT:null};
+window.QNET={get role(){return NET.role},get on(){return NET.on},note:t=>netNote(t)};
+let roomNS=null;
+(async()=>{try{if(window.claude&&claude.use)roomNS=await claude.use('room')}catch(e){roomNS=null}renderSetup()})();
+const viaPeer=()=>!!window.Peer;
+function netNote(t){$('#netSt').textContent=t;if(G&&G.net&&!$('#hud').hidden)say(t)}
+function netEmit(t,d){if(!NET.room)return;try{const r=NET.room.emit(t,d);r&&r.catch&&r.catch(()=>{})}catch(e){}}
+function myNm(){return($('#nmIn').value||'').trim().slice(0,6)||(NET.role=='host'?'房主':'玩家')}
+const okM=m=>m&&!(m.isMe||m.sameTab);
+async function leaveRoom(){clearInterval(NET.lT);clearInterval(NET.sT);clearInterval(NET.pT);NET.rtt=0;NET.si=0;if(NET.room)try{await NET.room.leave()}catch(e){}NET.room=null;NET.role=null;NET.on=false;NET.guests=[];NET.list=[];NET.joined=0;NET.hostPeer=null}
+async function hostRoom(){if(!roomNS)return renderSetup();audio();await leaveRoom();NET.role='host';NET.code=String(1000+Math.floor(Math.random()*9000));netNote('正在开房间…');renderSetup();
+ try{NET.room=await roomNS.join('qdzb-'+NET.code)}catch(e){NET.role=null;netNote('开房间失败，再点一次试试');return renderSetup()}
+ wireRoom();NET.lT=setInterval(lobbyTick,1000);lobbyTick();netNote(`房间号 ${NET.code}　让弟弟在他手机上输入这个号码，点“加入”`)}
+async function joinRoom(){const code=($('#codeIn').value||'').replace(/\D/g,'');if(code.length!=4)return netNote('请输入 4 位房间号');if(!roomNS)return renderSetup();audio();await leaveRoom();
+ NET.role='guest';NET.code=code;netNote('正在找房间 '+code+' …');renderSetup();
+ try{NET.room=await roomNS.join('qdzb-'+code)}catch(e){NET.role=null;netNote('连不上，检查房间号再试');return renderSetup()}
+ wireRoom();const hi=()=>{if(!NET.on)netEmit('hello',{tok:NET.tok,emp:cfg.you,nm:myNm()})};NET.lT=setInterval(hi,1000);hi();NET.pT=setInterval(()=>netEmit('pg',{tok:NET.tok,t:performance.now(),r:Math.round(NET.rtt||0)}),2000)}
+function lobbyList(){return[{nm:myNm(),emp:cfg.you,host:1},...NET.guests.map(g=>({nm:g.nm,emp:g.emp}))]}
+function lobbyTick(){if(NET.role!='host')return;const n0=NET.guests.length,now=Date.now();if(!NET.on)NET.guests=NET.guests.filter(g=>now-g.seen<9000);
+ if(!NET.on){netEmit('lobby',{list:lobbyList(),run:0});if(NET.guests.length!=n0)renderSetup();else renderLobby()}}
+function renderLobby(){const el=$('#lobby');if(!el)return;const L=NET.role=='host'?lobbyList():NET.role=='guest'?NET.list:[];
+ el.innerHTML=(NET.role=='host'&&NET.code?`<div class="code">房间号 <b>${NET.code}</b></div>`:'')+(L.length?'<b>房间里的人</b>'+L.map((p,i)=>`<div class="rk"><i class="dot" style="background:${COLORS[i]}"></i>${esc(p.nm)}${p.host?' <small>房主</small>':''} <small>${EMP[p.emp]?EMP[p.emp].n:''}</small></div>`).join('')+(NET.role=='host'&&L.length<2?'<p class="sub">等人加入…</p>':''):'')}
+function wireRoom(){const r=NET.room;
+ if(NET.role=='host'){
+  r.on('hello',m=>{if(!okM(m))return;const d=m.data||{},tok=String(d.tok||'').slice(0,16);if(!tok)return;let g=NET.guests.find(x=>x.tok==tok);
+   if(!g){if(NET.on||NET.guests.length>=3)return;g={tok};NET.guests.push(g);snd('coin')}
+   g.peer=m.peer;g.seen=Date.now();
+   if(!NET.on){const ne=EK.includes(d.emp)?d.emp:'steel',nn=String(d.nm||'').slice(0,6)||'玩家'+(NET.guests.indexOf(g)+2);const ch=g.emp!==ne||g.nm!==nn;g.emp=ne;g.nm=nn;if(ch)renderSetup()}
+   else if(G&&G.net){const pl=G.players.find(p=>p.tok==tok);if(pl){if(!pl.human&&pl.alive){pl.human=true;say(pl.name+' 回来了！',1)}sendInit(pl)}}});
+  r.on('pg',m=>{if(!okM(m))return;const d=m.data||{};netEmit('po',{to:d.tok,t:d.t});const g=NET.guests.find(x=>x.tok==d.tok);if(g){g.rtt=+d.r||0;g.seen=Date.now()}});
+  r.on('cmd',m=>{if(!okM(m)||!NET.on||!G||!G.net||G.mirror)return;const d=m.data||{},pl=G.players.find(p=>p.tok&&p.tok==d.tok);if(pl){const g=NET.guests.find(x=>x.tok==d.tok);if(g)g.peer=m.peer;if(!pl.human&&pl.alive){pl.human=true;say(pl.name+' 回来了！',1)}exec(pl,d)}});
+  r.onPeers(ch=>{for(const p of(ch&&ch.left)||[]){const g=NET.guests.find(x=>x.peer==p.peer);if(!g)continue;
+   if(!NET.on){NET.guests=NET.guests.filter(x=>x!==g);renderSetup()}else if(G&&G.net){const pl=G.players.find(q=>q.tok==g.tok);if(pl&&pl.human&&pl.alive){pl.human=false;say(pl.name+' 掉线了，电脑先帮他打',1)}}}});
+ }else{
+  r.on('lobby',m=>{if(!okM(m))return;NET.hostPeer=m.peer;const d=m.data||{};NET.list=Array.isArray(d.list)?d.list.slice(0,8).map(x=>({nm:String(x.nm||'').slice(0,6),emp:x.emp,host:!!x.host})):[];
+   if(!NET.joined){NET.joined=1;snd('coin');netNote('✅ 进入房间 '+NET.code+' 了，等房主点“开战”…')}renderLobby()});
+  r.on('init',m=>{if(!okM(m))return;const d=m.data||{};if(d.to!==NET.tok)return;NET.hostPeer=m.peer;startMirror(d)});
+  r.on('s',m=>{if(!okM(m)||!NET.on||!G||!G.mirror)return;applySnap(m.data||{})});
+  r.on('po',m=>{if(!okM(m))return;const d=m.data||{};if(d.to!==NET.tok)return;const rt=performance.now()-(+d.t||0);if(rt>0&&rt<20000)NET.rtt=NET.rtt?NET.rtt*.6+rt*.4:rt});
+  r.onPeers(ch=>{for(const p of(ch&&ch.left)||[])if(NET.hostPeer&&p.peer==NET.hostPeer){if(NET.on&&G&&G.mirror&&!G.over)say('房主断开了…正在等他回来');else{NET.list=[];NET.joined=0;netNote('房主离开了房间');renderLobby()}}});
+ }}
+function netStart(){if(NET.role!='host')return;if(!NET.guests.length)return netNote('还没有人加入，等弟弟输入房间号 '+NET.code);
+ const coop=$('#teamSel').value=='coop',list=[],used=new Set();
+ const H=[{emp:cfg.you,human:1,me:1,nm:myNm()},...NET.guests.map(g=>({emp:g.emp,human:1,tok:g.tok,nm:g.nm}))];
+ H.forEach((h,i)=>{h.ci=i;h.team=coop?0:i;list.push(h);used.add(h.emp)});
+ for(let i=0;i<cfg.n;i++){let{emp,sty}=cfg.ais[i];if(emp=='rand'){const free=EK.filter(k=>!used.has(k));emp=pick(free.length?free:EK)}used.add(emp);if(sty=='rand')sty=pick(SK);list.push({emp,sty,ci:H.length+i,team:H.length+i})}
+ if(new Set(list.map(x=>x.team)).size<2)return netNote('一队打电脑的话，至少要加 1 个电脑对手');
+ NET.on=true;newGame({mode:'net',map:cfg.map,diff:$('#diff').value,pl:list});
+ for(const pl of G.players)if(pl.tok)sendInit(pl);
+ clearInterval(NET.sT);NET.sT=setInterval(sendSnap,viaPeer()?100:220);enterHud();tips()}
+function slimFx(a){const b=a.filter(f=>f[0]==1).slice(0,20),l=a.filter(f=>f[0]==0);const st=Math.max(1,Math.ceil(l.length/14));for(let i=0;i<l.length;i+=st)b.push(l[i]);return b}
+function sendInit(pl){netEmit('init',{to:pl.tok,me:pl.i,mapk:G.mapk,is:G.is,m:G.m,pl:G.players.map(p=>({i:p.i,name:p.name,col:p.col,emp:p.emp,team:p.team,hq:{x:p.hq.x,y:p.hq.y,r:p.hq.r,mh:p.hq.mh,p:p.i},harbor:p.harbor,dir:p.dir}))})}
+function sendSnap(){if(NET.role!='host'||!NET.on||!G||!G.net)return;const U=[],r=Math.round;
+ for(const u of G.units)U.push(u.id,UK.indexOf(u.t),u.p,r(u.x),r(u.y),r(u.ang*100),r(u.hp/u.mh*100),(u.boat?1:0)|(u.carry?2:0)|(u.slow>0?4:0)|(u.st=='dig'?8:0));
+ const P=G.players.map(p=>[Math.floor(p.gold),r(p.hq.hp),p.alive?1:0,p.n,p.q.join(','),r(p.pt*10),p.tech.atk,p.tech.def,p.tech.mine,p.kills,p.human?1:0]);
+ netEmit('s',{t:r(G.t*10),vt:r(G.vt),U,P,F:slimFx(G.netfx.splice(0)),E:G.netev.splice(0,6),ov:G.over?G.win:null})}
+function startMirror(d){if(NET.on&&G&&G.mirror&&!G.over)return;if(!Array.isArray(d.is)||!Array.isArray(d.pl)||!d.pl[d.me])return;
+ NET.on=true;G={mode:'net',net:true,mirror:true,mapk:d.mapk,t:0,speed:1,units:[],fx:[],human:d.me,over:false,paused:false,vt:75,is:d.is,m:d.m||[],li:0,ld:.12,last:0};
+ G.players=d.pl.map(p=>({...p,name:String(p.name).slice(0,12),hq:{...p.hq,hq:1,hp:p.hq.mh},gold:0,q:[],pt:0,tech:{atk:0,def:0,mine:0},alive:true,kills:0,n:0,ord:{},human:false}));G.tm=G.players.map(p=>p.team);
+ bake();const h=G.players[G.human].hq,hd=G.players[G.human].dir,zmin=Math.min(VW,VH)/WS*.95;cam.z=Math.max(zmin,VH/760);cam.x=h.x+hd.x*120;cam.y=h.y+hd.y*120+45/cam.z;autoCam=false;
+ enterHud();tips()}
+function applySnap(d){if(!Array.isArray(d.U)||!Array.isArray(d.P))return;const now=performance.now()/1000;G.ld=Math.max(.05,Math.min(1,now-(G.last||now-.2)));NET.si=NET.si?NET.si*.8+G.ld*200:G.ld*1000;G.last=now;G.li=0;
+ if(Math.abs(G.t-d.t/10)>1)G.t=d.t/10;G.vt=+d.vt||75;const meP=G.players[G.human],was=meP.alive;
+ d.P.forEach((a,i)=>{const p=G.players[i];if(!p||!Array.isArray(a))return;p.gold=+a[0];p.hq.hp=+a[1];p.alive=!!a[2];p.n=+a[3];p.q=a[4]?String(a[4]).split(',').filter(k=>UT[k]):[];p.pt=a[5]/10;p.tech={atk:+a[6],def:+a[7],mine:+a[8]};p.kills=+a[9];p.human=!!a[10]});
+ const old=new Map(G.units.map(u=>[u.id,u])),nu=[],U=d.U;
+ for(let i=0;i+7<U.length;i+=8){const id=U[i],t=UK[U[i+1]];if(!t||!G.players[U[i+2]])continue;let u=old.get(id);const x=+U[i+3],y=+U[i+4];
+  const dS=Math.max(.05,Math.min(.6,G.ld));if(!u){u={id,t,p:U[i+2],x,y,mh:100,vx:0,vy:0}}else{const vx=(x-u.bx)/dS,vy=(y-u.by)/dS;u.vx=Math.abs(vx)<300?vx:0;u.vy=Math.abs(vy)<300?vy:0}u.bx=x;u.by=y;u.ang=U[i+5]/100;u.hp=+U[i+6];const f=U[i+7];u.boat=!!(f&1);u.carry=f&2?1:0;u.slow=f&4?1:0;u.st=f&8?'dig':'';nu.push(u)}
+ G.units=nu;
+ for(const f of d.F||[]){if(!Array.isArray(f))continue;if(f[0]==0){G.fx.push({k:'ln',x1:f[1],y1:f[2],x2:f[3],y2:f[4],c:FXC[f[5]]||'#fff3b0',w:+f[6]||2,d:f[7]/100||.1,t:0});snd('shot',f[1],f[2])}
+  else{G.fx.push({k:'bm',x:f[1],y:f[2],r:+f[3]||20,d:f[4]/100||.5,lava:f[5],t:-(f[6]||0)/100});if(f[3]>25)snd('boom',f[1],f[2])}}
+ if(G.fx.length>700)G.fx.splice(0,G.fx.length-700);
+ for(const e of d.E||[])say(String(e).slice(0,60));
+ if(was&&!meP.alive&&d.ov==null){snd('big');dialog('主城被摧毁了','<p>队友还在的话可以接着看他打。</p>',[['继续观战',layout],['退出联网',leaveNet]])}
+ if(d.ov!=null&&!G.over){G.over=true;G.win=d.ov;showEnd(d.ov>=0?G.players[d.ov]:null)}}
+function mirrorTick(dt){G.t+=dt;G.li+=dt;const a=Math.min(G.li,.5),k=Math.min(1,dt*10);for(const u of G.units){const tx=u.bx+u.vx*a,ty=u.by+u.vy*a,dx=tx-u.x,dy=ty-u.y;if(dx*dx+dy*dy>250*250){u.x=tx;u.y=ty}else{u.x+=dx*k;u.y+=dy*k}}for(const f of G.fx)f.t+=dt;G.fx=G.fx.filter(f=>f.t<f.d)}
+async function leaveNet(){await leaveRoom();$('#dlg').hidden=true;$('#codeIn').value='';netNote('');toMenu();cfg.mode='net';renderSetup()}
+function backLobby(){clearInterval(NET.sT);NET.on=false;$('#dlg').hidden=true;toMenu();cfg.mode='net';renderSetup();if(NET.role=='host')netNote(`房间号 ${NET.code}　人到齐了就点“开战”`);else if(NET.role=='guest')netNote('✅ 在房间 '+NET.code+' 里，等房主开始下一局…')}
+$('#hostB').onclick=hostRoom;$('#joinB').onclick=joinRoom;$('#leaveB').onclick=async()=>{await leaveRoom();netNote('');renderSetup()};
+function resize(){DPR=Math.min(2,window.devicePixelRatio||1);VW=innerWidth;VH=innerHeight;cv.width=Math.round(VW*DPR);cv.height=Math.round(VH*DPR);const ms=mini.clientWidth;if(ms)mini.width=mini.height=Math.round(ms*DPR)}
+addEventListener('resize',resize);
+addEventListener('beforeunload',e=>{if(G&&G.mode!='demo'&&!G.over){e.preventDefault();e.returnValue=''}});
+document.addEventListener('gesturestart',e=>e.preventDefault());
+resize();renderSetup();demo();requestAnimationFrame(frame);
+window.QD={get G(){return G},step,newGame,cam};
+}
+</script>
+</body></html>
