@@ -69,7 +69,7 @@ select{background:#0e3354;border:1px solid var(--line);border-radius:10px;paddin
 #board .dead{opacity:.4;text-decoration:line-through}
 #board.mini div span.x{display:none}
 #bar{position:absolute;left:calc(var(--sl) + 8px);right:calc(var(--sr) + var(--rw));bottom:calc(var(--sb) + 6px);display:flex;gap:6px;overflow-x:auto;touch-action:pan-x}
-.rb{position:relative;flex:1 0 70px;max-width:110px;background:var(--panel);border:2px solid var(--line);border-radius:12px;padding:4px 4px 6px;text-align:center;font-weight:700;font-size:14px;line-height:1.2;overflow:hidden}
+.rb{position:relative;flex:1 0 60px;max-width:100px;background:var(--panel);border:2px solid var(--line);border-radius:12px;padding:4px 4px 6px;text-align:center;font-weight:700;font-size:14px;line-height:1.2;overflow:hidden}
 .rb small{display:block;color:var(--gold);font-size:13px}
 .rb.no{opacity:.45}
 .rb i{position:absolute;left:0;bottom:0;height:4px;background:var(--gold);width:0}
@@ -79,17 +79,27 @@ select{background:#0e3354;border:1px solid var(--line);border-radius:10px;paddin
 #msg div{background:rgba(5,24,44,.88);border:1px solid var(--line);border-radius:12px;padding:6px 14px;margin-bottom:6px;font-weight:700;animation:fade 4s forwards}
 @keyframes fade{0%{opacity:0;transform:translateY(-6px)}8%{opacity:1;transform:none}82%{opacity:1}100%{opacity:0}}
 @media (prefers-reduced-motion:reduce){#msg div{animation:none}}
-#tech{position:absolute;right:calc(var(--sr) + var(--rw));bottom:calc(var(--sb) + 76px);background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 12px;width:250px}
-#tech .tr{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:5px 0}
-#tech small{color:var(--mut);display:block;font-size:13px}
-#tech button{background:rgba(255,196,61,.18);border:1px solid var(--gold);border-radius:10px;padding:6px 10px;min-height:40px;color:var(--gold);font-weight:700;white-space:nowrap}
-#tech button:disabled{opacity:.4}
+#tech{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:rgba(5,24,44,.96);border:1px solid var(--line);border-radius:16px;padding:10px 12px 12px;width:min(760px,calc(100vw - 16px));max-height:calc(100vh - 16px);overflow:auto;touch-action:pan-y;z-index:5}
+#tech .th{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+#tech .th b{font:400 26px/1 'ZCOOL QingKe HuangYou',sans-serif;color:var(--gold)}
+#tech .tg{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px 8px}
+#tech .bh{text-align:center;font-weight:900;font-size:14px;color:var(--mut)}
+#tech .nd{position:relative;display:block;width:100%;text-align:left;border-radius:10px;padding:5px 7px;min-height:56px;border:2px solid var(--line);background:rgba(255,255,255,.05);margin-top:12px;font-size:13px;line-height:1.25}
+#tech .nd b{display:block;font-size:14px}
+#tech .nd small{display:block;color:var(--mut);font-size:12px}
+#tech .nd i{font-style:normal;color:var(--gold);font-weight:900}
+#tech .nd:not(:first-of-type)::before{content:'';position:absolute;left:50%;top:-14px;width:3px;height:12px;background:var(--line)}
+#tech .nd.done{border-color:#4ee06b;background:rgba(78,224,107,.15)}#tech .nd.done::before{background:#4ee06b}
+#tech .nd.ok{border-color:var(--gold);background:rgba(255,196,61,.16)}
+#tech .nd.lock{opacity:.4}#tech .nd.poor{opacity:.75}
+#tech .x{background:rgba(255,255,255,.1);border-radius:10px;min-width:44px;min-height:38px;font-weight:900}
+.rb.lk{opacity:.35}
 .dlg h2{font:400 40px/1.1 'ZCOOL QingKe HuangYou',sans-serif;margin:0 0 6px;color:var(--gold)}
 .dlg p{margin:4px 0;color:var(--mut)}
 .dlg .btns{display:grid;gap:10px;margin-top:14px}
 .dlg .btns button{background:rgba(255,255,255,.1);border:1px solid var(--line);border-radius:12px;padding:12px;font-weight:700;font-size:17px}
 .dlg .rk{display:flex;gap:8px;align-items:center;padding:3px 0}
-@media (max-height:430px){:root{--rw:112px}#mini{width:96px;height:96px}#side{top:calc(var(--st) + 108px);width:96px;gap:4px}.hb{min-height:34px;padding:3px 8px}}
+@media (max-height:430px){#tech{padding:6px 10px 8px}#tech .th b{font-size:22px}#tech .nd{min-height:0;padding:3px 6px;margin-top:8px;line-height:1.15}#tech .nd b{font-size:13px}#tech .nd:not(:first-of-type)::before{top:-10px;height:8px}:root{--rw:112px}#mini{width:96px;height:96px}#side{top:calc(var(--st) + 108px);width:96px;gap:4px}.hb{min-height:34px;padding:3px 8px}}
 </style><script src="turn.js"></script><script src="peerjs.min.js"></script><script src="qnet.js"></script>
 </head><body>
 <canvas id="cv"></canvas>
@@ -129,7 +139,7 @@ select{background:#0e3354;border:1px solid var(--line);border-radius:10px;paddin
  <canvas id="mini"></canvas>
  <div id="side">
   <button class="hb on" data-g="land">陆军</button><button class="hb on" data-g="sea">海军</button><button class="hb on" data-g="air">空军</button>
-  <button class="hb atk" id="atkB">全部进攻</button><button class="hb" id="homeB">全部回防</button><button class="hb" id="techB">科技升级</button>
+  <button class="hb atk" id="atkB">全部进攻</button><button class="hb" id="homeB">全部回防</button><button class="hb" id="techB">科技树</button>
  </div>
  <div id="board"></div>
  <div id="bar"></div>
@@ -166,10 +176,22 @@ const UT={
  tank:{n:'坦克',c:160,hp:330,dmg:30,rg:105,cd:1.3,sp:45,bt:6,dom:'land',r:15,hit:['land','boat','hq','sea'],splash:30},
  sub:{n:'潜艇',c:150,hp:230,dmg:48,rg:125,cd:2,sp:65,bt:6,dom:'sub',r:15,hit:['boat','sea','sub']},
  ship:{n:'战舰',c:240,hp:480,dmg:42,rg:240,cd:2.4,sp:40,bt:8,dom:'sea',r:22,hit:['land','boat','hq','sea','sub'],splash:45,bonus:{sub:.5}},
- jet:{n:'战机',c:200,hp:170,dmg:22,rg:95,cd:1,sp:130,bt:7,dom:'air',r:17,hit:['land','boat','hq','sea','air']}
+ jet:{n:'战机',c:200,hp:170,dmg:22,rg:95,cd:1,sp:130,bt:7,dom:'air',r:17,hit:['land','boat','hq','sea','air']},
+ mega:{n:'巨无霸',c:450,hp:1100,dmg:70,rg:130,cd:1.8,sp:32,bt:12,dom:'land',r:22,hit:['land','boat','hq','sea'],splash:45,need:'l4'},
+ cruiser:{n:'巡洋舰',c:400,hp:650,dmg:36,rg:330,cd:1.5,sp:42,bt:11,dom:'sea',r:24,hit:['land','boat','hq','sea','air'],bonus:{jet:1.6,bomber:1.6},need:'s4'},
+ bomber:{n:'轰炸机',c:380,hp:420,dmg:90,rg:70,cd:3,sp:95,bt:11,dom:'air',r:22,hit:['land','boat','hq','sea'],splash:60,need:'a4'}
 };const UK=Object.keys(UT);
-const ICON={miner:'<circle cx="15" cy="7" r="5"/><path d="M5 17l18-9 2 3-18 9z"/>',inf:'<circle cx="15" cy="5" r="4"/><rect x="11" y="10" width="8" height="10" rx="3"/>',rocket:'<circle cx="10" cy="6" r="4"/><rect x="7" y="11" width="7" height="9" rx="2"/><rect x="11" y="4" width="17" height="4" rx="2"/>',tank:'<rect x="2" y="9" width="22" height="9" rx="3"/><circle cx="12" cy="9" r="5"/><rect x="14" y="7" width="15" height="3"/>',sub:'<ellipse cx="15" cy="13" rx="14" ry="5"/><rect x="11" y="3" width="6" height="8" rx="2"/>',ship:'<path d="M1 11h28l-4 7H5z"/><rect x="8" y="5" width="6" height="6"/><rect x="17" y="7" width="5" height="4"/>',jet:'<path d="M2 10L28 2 21 10 28 18z"/>'};
-const TECH={atk:['攻击','全军伤害 +15%'],def:['护甲','受到伤害 -12%'],mine:['采矿','矿兵每趟 +25%']},TC=[200,400,700];
+const ICON={mega:'<rect x="1" y="6" width="24" height="13" rx="3"/><circle cx="12" cy="10" r="6"/><rect x="14" y="5" width="16" height="3"/><rect x="14" y="10" width="16" height="3"/>',cruiser:'<path d="M1 12h28l-4 7H5z"/><rect x="6" y="6" width="4" height="6"/><rect x="11" y="6" width="4" height="6"/><rect x="18" y="3" width="6" height="9"/>',bomber:'<path d="M1 8h28v4H1z"/><path d="M10 2h8l2 18h-12z"/>',miner:'<circle cx="15" cy="7" r="5"/><path d="M5 17l18-9 2 3-18 9z"/>',inf:'<circle cx="15" cy="5" r="4"/><rect x="11" y="10" width="8" height="10" rx="3"/>',rocket:'<circle cx="10" cy="6" r="4"/><rect x="7" y="11" width="7" height="9" rx="2"/><rect x="11" y="4" width="17" height="4" rx="2"/>',tank:'<rect x="2" y="9" width="22" height="9" rx="3"/><circle cx="12" cy="9" r="5"/><rect x="14" y="7" width="15" height="3"/>',sub:'<ellipse cx="15" cy="13" rx="14" ry="5"/><rect x="11" y="3" width="6" height="8" rx="2"/>',ship:'<path d="M1 11h28l-4 7H5z"/><rect x="8" y="5" width="6" height="6"/><rect x="17" y="7" width="5" height="4"/>',jet:'<path d="M2 10L28 2 21 10 28 18z"/>'};
+const TC=[150,300,500,800],BR=[['eco','经济'],['land','陆军'],['sea','海军'],['air','空军'],['gen','全军']];
+const TREE={
+ e1:['采矿 I','矿兵每趟多挖 25%'],e2:['采矿 II','再多挖 25%'],e3:['快速训练','造兵快 25%'],e4:['水晶精炼','每秒多 3 金币'],
+ l1:['步兵护甲','步兵、火箭兵、矿兵血 +30%'],l2:['火箭强化','火箭兵伤害 +30%'],l3:['重装坦克','坦克血 +25%、伤害 +20%'],l4:['巨无霸坦克','解锁新兵：巨无霸坦克'],
+ s1:['快速舰船','海军快 25%'],s2:['鱼雷升级','潜艇伤害 +30%'],s3:['远程舰炮','战舰射程 +25%'],s4:['导弹巡洋舰','解锁新兵：能打飞机的巡洋舰'],
+ a1:['喷气引擎','战机快 20%'],a2:['空对地导弹','战机伤害 +30%'],a3:['装甲机身','战机血 +30%'],a4:['轰炸机','解锁新兵：轰炸机'],
+ g1:['全军攻击 I','所有兵伤害 +15%'],g2:['全军护甲','所有兵受伤 -15%'],g3:['全军攻击 II','所有兵伤害再 +15%'],g4:['超级炮台','主城炮台更猛、射更远、会回血']};
+const TK=Object.keys(TREE),tCost=k=>TC[+k[1]-1],tPre=k=>k[1]=='1'?null:k[0]+(+k[1]-1);
+const has=(pl,k)=>!!(pl&&pl.tk&&pl.tk[k]),tCount=pl=>Object.keys(pl.tk||{}).length;
+const canTech=(pl,k)=>TREE[k]&&!has(pl,k)&&(!tPre(k)||has(pl,tPre(k)));
 const MAPS={
  ring:{n:'八岛环中',d:'中间大岛 6 个水晶矿，8 座小岛围一圈',make(){const is=[{x:C,y:C,r:340,k:'center'}],m=[];for(let i=0;i<6;i++){const a=i/6*TAU+.52;m.push({x:C+Math.cos(a)*200,y:C+Math.sin(a)*200})}return{is,m}}},
  coral:{n:'珊瑚迷宫',d:'中间岛小，8 个珊瑚礁上各藏 1 个矿',make(){const is=[{x:C,y:C,r:250,k:'center'}],m=[];for(let i=0;i<4;i++){const a=i/4*TAU+.78;m.push({x:C+Math.cos(a)*130,y:C+Math.sin(a)*130})}for(let i=0;i<8;i++){const a=(i+.5)/8*TAU-Math.PI/2,x=C+Math.cos(a)*560,y=C+Math.sin(a)*560;is.push({x,y,r:78,k:'reef'});m.push({x,y})}return{is,m}}},
@@ -195,7 +217,7 @@ function islandAt(x,y,pad){for(const I of G.is){const dx=x-I.x,dy=y-I.y,r=I.r+pa
 const foe=(a,b)=>G.tm[a]!==G.tm[b];
 function cls(e){if(e.hq)return'hq';const d=UT[e.t].dom;return d=='land'?(e.boat?'boat':'land'):d}
 function cost(pl,t){let c=UT[t].c,e=pl.emp;if(e=='steel'&&t=='tank')c*=.85;if(e=='sea'&&(t=='sub'||t=='ship'))c*=.85;if(e=='thunder'&&t=='jet')c*=.9;if(e=='flame'&&(t=='inf'||t=='rocket'))c*=.75;return Math.round(c)}
-function btime(pl,t){let b=UT[t].bt;if(pl.emp=='mech')b/=1.25;if(pl.emp=='flame'&&(t=='inf'||t=='rocket'))b*=.7;return b}
+function btime(pl,t){let b=UT[t].bt;if(has(pl,'e3'))b/=1.25;if(pl.emp=='mech')b/=1.25;if(pl.emp=='flame'&&(t=='inf'||t=='rocket'))b*=.7;return b}
 function rally(pl,t){const d=pl.dir,h=pl.hq;if(t=='sub'||t=='ship')return{x:pl.harbor.x+d.x*40,y:pl.harbor.y+d.y*40};const k=t=='jet'?60:95;return{x:h.x+d.x*k,y:h.y+d.y*k}}
 function midPt(pl){return{x:C-pl.dir.x*150,y:C-pl.dir.y*150}}
 
@@ -206,7 +228,7 @@ function newGame(o){
  const N=o.pl.length,off=Math.floor(Math.random()*8),taken=new Set(),cnt={};
  o.pl.forEach((d,i)=>{const hi=(off+Math.round(i*8/N))%8;taken.add(hi);const I=homes[hi],dx=(C-I.x)/880,dy=(C-I.y)/880;
   cnt[d.emp]=(cnt[d.emp]||0)+1;
-  const pl={i,emp:d.emp,human:!!d.human,tok:d.tok,team:d.team??i,sty:d.sty||'guard',col:COLORS[d.ci??i],gold:300,q:[],pt:0,tech:{atk:0,def:0,mine:0},alive:true,kills:0,n:0,ord:{},aiT:1+i*.13,
+  const pl={i,emp:d.emp,human:!!d.human,tok:d.tok,team:d.team??i,sty:d.sty||'guard',col:COLORS[d.ci??i],gold:300,q:[],pt:0,tk:{},alive:true,kills:0,n:0,ord:{},aiT:1+i*.13,
    lastAtk:{easy:80,normal:25,hard:-5}[o.diff],mult:d.human?1:{easy:.75,normal:1,hard:1.3}[o.diff],dir:{x:dx,y:dy}};
   pl.name=d.nm||(d.human?'你':EMP[d.emp].n+(cnt[d.emp]>1?cnt[d.emp]:''));
   pl.hq={hq:1,p:i,x:I.x,y:I.y,r:34,mh:2200*(d.emp=='frost'?1.5:1),cd:0};pl.hq.hp=pl.hq.mh;
@@ -223,11 +245,11 @@ function newGame(o){
 
 function spawn(pl,t){const T=UT[t];let x,y;
  if(T.dom=='sea'||T.dom=='sub'){x=pl.harbor.x+rnd(-20,20);y=pl.harbor.y+rnd(-20,20)}else{const a=Math.random()*TAU;x=pl.hq.x+Math.cos(a)*50;y=pl.hq.y+Math.sin(a)*50}
- const mh=Math.round(T.hp*(pl.emp=='steel'&&t=='tank'?1.3:1));
+ const mh=Math.round(T.hp*(pl.emp=='steel'&&(t=='tank'||t=='mega')?1.3:1)*(has(pl,'l1')&&(t=='inf'||t=='rocket'||t=='miner')?1.3:1)*(has(pl,'l3')&&t=='tank'?1.25:1)*(has(pl,'a3')&&t=='jet'?1.3:1));
  const u={id:UID++,p:pl.i,t,x,y,hp:mh,mh,cd:Math.random(),ang:Math.atan2(pl.dir.y,pl.dir.x),tg:null,st:'go',carry:0,mt:0,slow:0,rt:Math.random()*.3,ox:rnd(-40,40),oy:rnd(-40,40),sd:0};
  u.goal=pl.human&&pl.ord[grp(t)]||rally(pl,t);G.units.push(u);pl.n++;return u}
 
-function queue(pl,t){const c=cost(pl,t);if(pl.gold<c||pl.n+pl.q.length>=CAP||pl.q.length>=8)return false;pl.gold-=c;pl.q.push(t);return true}
+function queue(pl,t){if(UT[t].need&&!has(pl,UT[t].need))return false;const c=cost(pl,t);if(pl.gold<c||pl.n+pl.q.length>=CAP||pl.q.length>=8)return false;pl.gold-=c;pl.q.push(t);return true}
 
 function move(u,tx,ty,sp,dt){const T=UT[u.t],sea=T.dom=='sea'||T.dom=='sub';
  if(sea){const I=islandAt(tx,ty,T.r+8);if(I){let ex=u.x-I.x,ey=u.y-I.y;const ed=Math.hypot(ex,ey)||1;tx=I.x+ex/ed*(I.r+T.r+12);ty=I.y+ey/ed*(I.r+T.r+12)}}
@@ -248,31 +270,32 @@ function findTarget(u,R){const H=UT[u.t].hit;let best=null,bd=R;
 function upUnit(u,dt){const T=UT[u.t],pl=G.players[u.p];
  if(T.dom=='land')u.boat=!islandAt(u.x,u.y,0);
  if(u.slow>0)u.slow-=dt;
- const sp=T.sp*(pl.emp=='steel'?.95:1)*(pl.emp=='thunder'&&u.t=='jet'?1.2:1)*(u.slow>0?.6:1)*(u.boat?.7:1);
+ const sp=T.sp*(pl.emp=='steel'?.95:1)*(pl.emp=='thunder'&&u.t=='jet'?1.2:1)*(has(pl,'a1')&&u.t=='jet'?1.2:1)*(has(pl,'s1')&&(T.dom=='sea'||T.dom=='sub')?1.25:1)*(u.slow>0?.6:1)*(u.boat?.7:1);
  if(u.t=='miner'){upMiner(u,pl,sp,dt);return}
  u.cd-=dt;u.rt-=dt;
- if(u.tg&&(u.tg.hp<=0||dist(u,u.tg)>T.rg+300))u.tg=null;
- if(u.rt<=0){u.rt=.3+Math.random()*.2;const t=findTarget(u,T.rg+140);if(t&&(!u.tg||(t!==u.tg&&dist(u,t)<dist(u,u.tg)-40)))u.tg=t}
+ const rg=T.rg*(u.t=='ship'&&has(pl,'s3')?1.25:1);
+ if(u.tg&&(u.tg.hp<=0||dist(u,u.tg)>rg+300))u.tg=null;
+ if(u.rt<=0){u.rt=.3+Math.random()*.2;const t=findTarget(u,rg+140);if(t&&(!u.tg||(t!==u.tg&&dist(u,t)<dist(u,u.tg)-40)))u.tg=t}
  if(u.tg){const t=u.tg,d=dist(u,t)-(t.hq?t.r:0);
-  if(d>T.rg*.92)move(u,t.x,t.y,sp,dt);
+  if(d>rg*.92)move(u,t.x,t.y,sp,dt);
   else{u.ang=Math.atan2(t.y-u.y,t.x-u.x);if(u.cd<=0){u.cd=T.cd;shoot(u,t)}}}
  else if(u.goal){const gx=u.goal.x+u.ox,gy=u.goal.y+u.oy;if(Math.hypot(gx-u.x,gy-u.y)>8)move(u,gx,gy,sp,dt)}}
 
 function nearMine(pl){const s=G.m.slice().sort((a,b)=>dist(a,pl.hq)-dist(b,pl.hq));return s[Math.random()<.6?0:Math.min(1,s.length-1)]}
 function upMiner(u,pl,sp,dt){
  if(u.st=='go'){if(!u.mi)u.mi=nearMine(pl);const tx=u.mi.x+u.ox*.35,ty=u.mi.y+u.oy*.35;if(Math.hypot(tx-u.x,ty-u.y)>6)move(u,tx,ty,sp,dt);else{u.st='dig';u.mt=2.5}}
- else if(u.st=='dig'){u.mt-=dt;if(u.mt<=0){u.carry=Math.round(55*(1+.25*pl.tech.mine)*(pl.emp=='mech'?1.4:1));u.st='back';if(Math.random()<.2)u.mi=null}}
+ else if(u.st=='dig'){u.mt-=dt;if(u.mt<=0){u.carry=Math.round(55*(1+.25*((has(pl,'e1')?1:0)+(has(pl,'e2')?1:0)))*(pl.emp=='mech'?1.4:1));u.st='back';if(Math.random()<.2)u.mi=null}}
  else{const h=pl.hq;if(Math.hypot(h.x-u.x,h.y-u.y)>40)move(u,h.x,h.y,sp,dt);else{const g=Math.round(u.carry*pl.mult);pl.gold+=g;if(pl.i===G.human){G.fx.push({k:'tx',x:h.x,y:h.y-50,t:0,d:1.2,s:'+'+g});snd('coin',h.x,h.y)}u.carry=0;u.st='go'}}}
 
-function shoot(u,t){const T=UT[u.t],pl=G.players[u.p];let dm=T.dmg*(1+.15*pl.tech.atk);
- if(pl.emp=='sea'&&(u.t=='sub'||u.t=='ship'))dm*=1.25;if(pl.emp=='thunder'&&u.t=='jet')dm*=1.2;
+function shoot(u,t){const T=UT[u.t],pl=G.players[u.p];let dm=T.dmg*(1+.15*((has(pl,'g1')?1:0)+(has(pl,'g3')?1:0)))*(has(pl,'l2')&&u.t=='rocket'?1.3:1)*(has(pl,'l3')&&u.t=='tank'?1.2:1)*(has(pl,'s2')&&u.t=='sub'?1.3:1)*(has(pl,'a2')&&u.t=='jet'?1.3:1);
+ if(pl.emp=='sea'&&(u.t=='sub'||u.t=='ship'||u.t=='cruiser'))dm*=1.25;if(pl.emp=='thunder'&&(u.t=='jet'||u.t=='bomber'))dm*=1.2;
  if(!t.hq&&T.bonus&&T.bonus[t.t])dm*=T.bonus[t.t];
  hit(u.p,t,dm);
  if(T.splash)for(const e of G.units){if(e===t||!foe(e.p,u.p)||e.hp<=0)continue;if(Math.abs(e.x-t.x)>T.splash||Math.abs(e.y-t.y)>T.splash)continue;if(T.hit.includes(cls(e)))hit(u.p,e,dm*.5)}
  if(G.fx.length<600){const big=u.t=='ship'||u.t=='tank';fx({k:'ln',x1:u.x,y1:u.y,x2:t.x+rnd(-6,6),y2:t.y+rnd(-6,6),t:0,d:big?.18:.08,c:u.t=='sub'?'#9ff':big?'#ffd36b':'#fff3b0',w:big?4:2});if(T.splash)fx({k:'bm',x:t.x,y:t.y,t:0,d:.35,r:T.splash*.8})}
  snd('shot',u.x,u.y)}
 
-function hit(pi,t,dm){const owner=G.players[t.p];dm*=1-.12*owner.tech.def;if(!t.hq&&t.boat)dm*=1.3;t.hp-=dm;
+function hit(pi,t,dm){const owner=G.players[t.p];dm*=has(owner,'g2')?.85:1;if(!t.hq&&t.boat)dm*=1.3;t.hp-=dm;
  if(!t.hq&&G.players[pi].emp=='frost')t.slow=1.5;
  if(t.hp<=0&&!t.dead){t.dead=1;G.players[pi].kills++;
   if(t.hq){fx({k:'bm',x:t.x,y:t.y,t:0,d:1.4,r:140});killPlayer(owner,G.players[pi])}
@@ -304,9 +327,9 @@ function erupt(){say('轰！火山喷发了！',1);snd('big');
 function ai(pl){const S=STY[pl.sty],h=pl.hq;
  const my=G.units.filter(u=>u.p===pl.i),army=my.filter(u=>u.t!='miner');
  const miners=my.length-army.length+pl.q.filter(x=>x=='miner').length;
- const tl=pl.tech.atk+pl.tech.def+pl.tech.mine,save=tl<9&&G.t>150*(tl+1);
+ const tl=tCount(pl),save=tl<20&&G.t>110*(tl+1);
  if(!save&&pl.q.length<2&&pl.n+pl.q.length<CAP){const t=miners<S.miners+(pl.emp=='mech'?2:0)?'miner':pickUnit(pl,S);if(pl.gold>=cost(pl,t))queue(pl,t)}
- if(pl.gold>S.tg||save){const ks=Object.keys(TECH).filter(k=>pl.tech[k]<3).sort((a,b)=>pl.tech[a]-pl.tech[b]);if(ks.length){const k=S.eco&&pl.tech.mine<3?'mine':ks[0],c=TC[pl.tech[k]];if(pl.gold-c>(save?0:150)){pl.gold-=c;pl.tech[k]++}}}
+ if(pl.gold>S.tg||save){const pref=AIBR[pl.sty]+EMPBR[pl.emp],opts=TK.filter(k=>canTech(pl,k)).sort((a,b)=>(a[1]-b[1])||(pref.indexOf(a[0])-pref.indexOf(b[0])));const k=opts[0];if(k&&pl.gold-tCost(k)>(save?0:150)){pl.gold-=tCost(k);pl.tk[k]=1}}
  let threat=null;for(const e of G.units){if(foe(e.p,pl.i)&&e.t!='miner'&&e.hp>0&&Math.abs(e.x-h.x)<480&&Math.abs(e.y-h.y)<480&&dist(e,h)<480){threat=e;break}}
  for(const u of army){if(!u.role)u.role=Math.random()<S.keep?'home':'mid';if(u.role=='atk'&&!G.players[u.tp].alive)u.role='mid'}
  if(threat){for(const u of army)if(u.role!='atk'||dist(u,h)<700)u.goal={x:threat.x,y:threat.y}}
@@ -316,7 +339,8 @@ function ai(pl){const S=STY[pl.sty],h=pl.hq;
   const tgt=pl.sty=='rush'?foes.sort((a,b)=>(a.hq.hp+a.n*60)-(b.hq.hp+b.n*60))[0]:foes.sort((a,b)=>dist(a.hq,h)-dist(b.hq,h))[0];
   pl.lastAtk=G.t;let keep=Math.round(army.length*S.keep);army.sort((a,b)=>(b.role=='home')-(a.role=='home'));
   for(const u of army){if(keep>0&&u.role!='atk'){keep--;u.role='home';continue}u.role='atk';u.tp=tgt.i;u.goal={x:tgt.hq.x,y:tgt.hq.y}}}}}
-function pickUnit(pl,S){const w={...S.mix};for(const[k,v]of Object.entries(EMP[pl.emp].fav))w[k]=(w[k]||0)+v;
+const AIBR={rush:'lga',guard:'gle',eco:'egl',navy:'sge'},EMPBR={steel:'l',sea:'s',thunder:'a',flame:'l',frost:'g',mech:'e'};
+function pickUnit(pl,S){const w={...S.mix};if(has(pl,'l4'))w.mega=2;if(has(pl,'s4'))w.cruiser=pl.sty=='navy'?3:1.5;if(has(pl,'a4'))w.bomber=2;for(const[k,v]of Object.entries(EMP[pl.emp].fav))w[k]=(w[k]||0)+v;
  let es=0,ej=0;for(const u of G.units){if(!foe(u.p,pl.i))continue;if(u.t=='sub'||u.t=='ship')es++;else if(u.t=='jet')ej++}
  if(es>4){w.sub+=2;w.ship+=1}if(ej>3)w.rocket+=3;
  let s=0;for(const k in w)s+=w[k];let r=Math.random()*s;for(const k in w){r-=w[k];if(r<=0)return k}return'inf'}
@@ -324,10 +348,10 @@ function pickUnit(pl,S){const w={...S.mix};for(const[k,v]of Object.entries(EMP[p
 /* ---------- 主循环 ---------- */
 function step(dt){G.t+=dt;
  for(const pl of G.players){if(!pl.alive||G.over)continue;
-  pl.gold+=4*dt*pl.mult;
+  pl.gold+=(has(pl,'e4')?7:4)*dt*pl.mult;if(has(pl,'g4')&&pl.hq.hp<pl.hq.mh)pl.hq.hp=Math.min(pl.hq.mh,pl.hq.hp+3*dt);
   if(pl.q.length){pl.pt+=dt;const t=pl.q[0];if(pl.pt>=btime(pl,t)){if(pl.n<CAP)spawn(pl,t);pl.q.shift();pl.pt=0}}
-  const h=pl.hq;h.cd-=dt;if(h.cd<=0){let best=null,bd=260;for(const e of G.units){if(!foe(e.p,pl.i)||e.hp<=0||UT[e.t].dom=='sub')continue;const d=dist(e,h);if(d<bd){bd=d;best=e}}
-   if(best){h.cd=1;hit(pl.i,best,24*(pl.emp=='frost'?2:1)*(1+.15*pl.tech.atk));if(G.fx.length<600)fx({k:'ln',x1:h.x,y1:h.y-20,x2:best.x,y2:best.y,t:0,d:.12,c:pl.emp=='frost'?'#bfefff':'#ffe08a',w:4})}else h.cd=.3}
+  const h=pl.hq;h.cd-=dt;if(h.cd<=0){let best=null,bd=has(pl,'g4')?300:260;for(const e of G.units){if(!foe(e.p,pl.i)||e.hp<=0||UT[e.t].dom=='sub')continue;const d=dist(e,h);if(d<bd){bd=d;best=e}}
+   if(best){h.cd=1;hit(pl.i,best,24*(pl.emp=='frost'?2:1)*(has(pl,'g4')?1.5:1)*(1+.15*((has(pl,'g1')?1:0)+(has(pl,'g3')?1:0))));if(G.fx.length<600)fx({k:'ln',x1:h.x,y1:h.y-20,x2:best.x,y2:best.y,t:0,d:.12,c:pl.emp=='frost'?'#bfefff':'#ffe08a',w:4})}else h.cd=.3}
   if(!pl.human){pl.aiT-=dt;if(pl.aiT<=0){pl.aiT=G.diff=='hard'?.6:1;ai(pl)}}}
  for(const u of G.units)if(u.hp>0)upUnit(u,dt);
  G.units=G.units.filter(u=>u.hp>0);
@@ -412,6 +436,19 @@ function drawUnit(u){const T=UT[u.t],col=G.players[u.p].col,r=T.r;ctx.save();ctx
    poly([-r*1.5,-r*.55,r*1.0,-r*.55,r*1.75,0,r*1.0,r*.55,-r*1.5,r*.55],'#8e9ba8','rgba(0,0,0,.5)');ctx.fillStyle=col;ctx.fillRect(-r*1.35,-r*.32,r*2.4,r*.64);
    ctx.fillStyle='#eef2f5';ctx.fillRect(-r*.35,-r*.28,r*.6,r*.56);ctx.fillStyle='#6a7a88';ctx.fillRect(-r*.15,-r*.08,r*.25,r*.16);
    for(const x of[r*.75,-r*.9]){circ(x,0,r*.26,'#5d6873');ctx.fillStyle='#3a434b';ctx.fillRect(x,-r*.06,r*.55,r*.12)}break;
+  case'mega':if(!u.boat)sh(r*1.5,r*1.05);ctx.rotate(u.ang);ctx.fillStyle='#22262b';ctx.fillRect(-r*1.3,-r*1.05,r*2.6,r*.5);ctx.fillRect(-r*1.3,r*.55,r*2.6,r*.5);
+   ctx.fillStyle='#4a525b';for(let k=-r*1.2;k<r*1.3;k+=r*.3){ctx.fillRect(k-(G.t*16%(r*.3)),-r*1.05,2,r*.5);ctx.fillRect(k-(G.t*16%(r*.3)),r*.55,2,r*.5)}
+   ctx.fillStyle=col;ctx.fillRect(-r*1.15,-r*.62,r*2.3,r*1.24);ctx.strokeStyle='rgba(0,0,0,.6)';ctx.lineWidth=2.5;ctx.strokeRect(-r*1.15,-r*.62,r*2.3,r*1.24);ctx.fillStyle='rgba(0,0,0,.25)';ctx.fillRect(-r*1.15,r*.3,r*2.3,r*.32);
+   ctx.fillStyle='#2a2f35';ctx.fillRect(r*.1,-r*.32,r*1.7,r*.2);ctx.fillRect(r*.1,r*.12,r*1.7,r*.2);circ(-r*.1,0,r*.6,col);ctx.fillStyle='#ffd23d';ctx.beginPath();ctx.arc(-r*.1,0,r*.2,0,TAU);ctx.fill();break;
+  case'cruiser':ctx.rotate(u.ang);ctx.fillStyle='rgba(255,255,255,.3)';ctx.beginPath();ctx.moveTo(-r*1.5,-r*.5);ctx.lineTo(-r*2.6,-r*.15);ctx.lineTo(-r*2.6,r*.15);ctx.lineTo(-r*1.5,r*.5);ctx.fill();
+   poly([-r*1.5,-r*.55,r*1.1,-r*.55,r*1.8,0,r*1.1,r*.55,-r*1.5,r*.55],'#6f7c89','rgba(0,0,0,.55)');ctx.fillStyle=col;ctx.fillRect(-r*1.35,-r*.3,r*2.5,r*.6);
+   ctx.fillStyle='#e9eef2';ctx.fillRect(-r*.45,-r*.32,r*.7,r*.64);for(const x of[r*.55,r*.85,-r*1.0,-r*1.3]){ctx.fillStyle='#39424b';ctx.fillRect(x,-r*.22,r*.22,r*.44);ctx.fillStyle='#ff5a3a';ctx.fillRect(x+r*.05,-r*.08,r*.12,r*.16)}break;
+  case'bomber':ctx.save();ctx.translate(22,34);ctx.rotate(u.ang);ctx.fillStyle='rgba(0,0,0,.22)';ctx.fillRect(-r*.3,-r*1.6,r*.7,r*3.2);ctx.fillRect(-r*1.3,-r*.25,r*2.5,r*.5);ctx.restore();
+   ctx.rotate(u.ang);poly([r*.4,-r*.25,-r*.2,-r*1.7,-r*.7,-r*1.7,-r*.5,-r*.25,-r*.5,r*.25,-r*.7,r*1.7,-r*.2,r*1.7,r*.4,r*.25],col,'rgba(0,0,0,.6)');
+   ctx.fillStyle='#4b5560';ctx.beginPath();ctx.ellipse(0,0,r*1.35,r*.3,0,0,TAU);ctx.fill();ctx.strokeStyle='rgba(0,0,0,.6)';ctx.lineWidth=1.6;ctx.stroke();
+   poly([-r*1.1,-r*.1,-r*1.45,-r*.7,-r*1.6,-r*.65,-r*1.4,0,-r*1.6,r*.65,-r*1.45,r*.7,-r*1.1,r*.1],col,'rgba(0,0,0,.6)');
+   for(const y of[-r*1.1,-r*.65,r*.65,r*1.1]){ctx.fillStyle='#2a2f35';ctx.fillRect(-r*.25,y-r*.1,r*.45,r*.2);ctx.fillStyle=Math.sin(G.t*40+y)>0?'#ffb02e':'#ff6a1f';ctx.fillRect(-r*.42,y-r*.06,r*.17,r*.12)}
+   ctx.fillStyle='#7fd3ff';ctx.beginPath();ctx.ellipse(r*1.0,0,r*.25,r*.13,0,0,TAU);ctx.fill();break;
   case'jet':ctx.save();ctx.translate(16,26);ctx.rotate(u.ang);jet(r,col,1);ctx.restore();ctx.rotate(u.ang);jet(r,col,0);break}
  ctx.restore();if(u.hp<u.mh)hpbar(u.x,u.y-r-12,r*2+8,u.hp/u.mh)}
 function draw(){ctx.setTransform(DPR,0,0,DPR,0,0);ctx.fillStyle='#0b3c68';ctx.fillRect(0,0,VW,VH);
@@ -425,7 +462,7 @@ function draw(){ctx.setTransform(DPR,0,0,DPR,0,0);ctx.fillStyle='#0b3c68';ctx.fi
   if(G.vt<6){ctx.strokeStyle=`rgba(255,60,40,${.5+.5*Math.sin(t*10)})`;ctx.lineWidth=8;ctx.setLineDash([30,20]);ctx.beginPath();ctx.arc(C,C,330,0,TAU);ctx.stroke();ctx.setLineDash([])}}
  for(const m of G.m)if(inView(m.x,m.y,50))drawMine(m);
  for(const pl of G.players)if(inView(pl.hq.x,pl.hq.y,120))drawHQ(pl);
- const vis=G.units.filter(u=>inView(u.x,u.y,40)),L={sub:0,sea:1,land:2,air:3};vis.sort((a,b)=>L[UT[a.t].dom]-L[UT[b.t].dom]);for(const u of vis)drawUnit(u);
+ const vis=G.units.filter(u=>inView(u.x,u.y,50)),L={sub:0,sea:1,land:2,air:3};vis.sort((a,b)=>L[UT[a.t].dom]-L[UT[b.t].dom]);for(const u of vis)drawUnit(u);
  for(const f of G.fx){if(f.t<0)continue;const k=f.t/f.d;
   if(f.k=='ln'){ctx.globalAlpha=1-k;ctx.strokeStyle=f.c;ctx.lineWidth=f.w;ctx.beginPath();ctx.moveTo(f.x1,f.y1);ctx.lineTo(f.x2,f.y2);ctx.stroke()}
   else if(f.k=='bm'){if(!inView(f.x,f.y,f.r))continue;ctx.globalAlpha=1-k;ctx.fillStyle=f.lava?'#ff5a1f':'#ff9a2e';ctx.beginPath();ctx.arc(f.x,f.y,f.r*(.35+k*.75),0,TAU);ctx.fill();ctx.fillStyle=f.lava?'#ffd23d':'#fff2b0';ctx.beginPath();ctx.arc(f.x,f.y,f.r*(.18+k*.3),0,TAU);ctx.fill();ctx.globalAlpha=(1-k)*.5;ctx.fillStyle='#333';ctx.beginPath();ctx.arc(f.x+8,f.y-10-k*20,f.r*(.3+k*.5),0,TAU);ctx.fill()}
@@ -450,11 +487,13 @@ function hud(){if(!G||G.mode=='demo')return;const p=me();$('#clock').textContent
  const np=$('#netP');np.hidden=!G.net;if(G.net){let ms,txt;if(G.mirror){ms=Math.max(NET.rtt||0,NET.si||0);const old=performance.now()/1000-(G.last||0);txt=old>3?'网络断了…':`网络 ${Math.round(NET.rtt||0)}ms · ${NET.si?(1000/NET.si).toFixed(1):'-'}帧/秒`;if(old>3)ms=9999}else{const gs=NET.guests;ms=Math.max(0,...gs.map(g=>g.rtt||0));txt=gs.length?'网络 '+gs.map(g=>`${esc(g.nm)} ${g.rtt?g.rtt+'ms':'…'}`).join(' '):'无客人'}
   np.textContent=txt;np.style.color=ms<250?'#5ee07a':ms<600?'#ffc43d':'#ff6b4a'}
  if(p){$('#goldP').textContent='金币 '+Math.floor(p.gold);$('#popP').textContent=`兵力 ${p.n+p.q.length}/${CAP}`;
-  for(const b of document.querySelectorAll('.rb')){const k=b.dataset.u,c=cost(p,k),q=p.q.filter(x=>x==k).length;b.querySelector('small').textContent=c+' 金';b.classList.toggle('no',p.gold<c||p.n+p.q.length>=CAP);const em=b.querySelector('em');em.hidden=!q;em.textContent=q;b.querySelector('i').style.width=p.q[0]==k?Math.min(100,p.pt/btime(p,k)*100)+'%':'0'}
+  for(const b of document.querySelectorAll('.rb')){const k=b.dataset.u,c=cost(p,k),q=p.q.filter(x=>x==k).length;b.classList.toggle('lk',!!(UT[k].need&&!has(p,UT[k].need)));b.querySelector('small').textContent=c+' 金';b.classList.toggle('no',p.gold<c||p.n+p.q.length>=CAP);const em=b.querySelector('em');em.hidden=!q;em.textContent=q;b.querySelector('i').style.width=p.q[0]==k?Math.min(100,p.pt/btime(p,k)*100)+'%':'0'}
   if(!$('#tech').hidden)renderTech()}
  $('#board').innerHTML=G.players.slice().sort((a,b)=>b.alive-a.alive).map(pl=>`<div class="${pl.alive?'':'dead'}"><i class="dot" style="background:${pl.col}"></i>${esc(pl.name)}${G.net&&pl.i===G.human?'（你）':''}<span class="x">· ${pl.alive?'兵 '+pl.n:'已出局'}${G.human<0||!me()?' · 金 '+Math.floor(pl.gold):''}</span></div>`).join('');
  drawMini()}
-function renderTech(){const p=me();if(!p)return;$('#tech').innerHTML='<b>科技升级</b>'+Object.keys(TECH).map(k=>{const lv=p.tech[k],c=TC[lv];return`<div class="tr"><div>${TECH[k][0]} Lv${lv}<small>${TECH[k][1]}</small></div>${lv<3?`<button data-t="${k}" ${p.gold<c?'disabled':''}>升级 ${c}</button>`:'<span>满级</span>'}</div>`}).join('')}
+function renderTech(){const p=me();if(!p)return;
+ $('#tech').innerHTML=`<div class="th"><b>科技树</b><span>金币 ${Math.floor(p.gold)} · 已研究 ${tCount(p)}/20</span><button class="x" data-close="1">关闭</button></div><div class="tg">`+BR.map(([b,bn])=>`<div><div class="bh">${bn}</div>`+[1,2,3,4].map(n=>{const k=b[0]+n,c=tCost(k),st=has(p,k)?'done':!canTech(p,k)?'lock':p.gold<c?'poor':'ok';
+  return`<button class="nd ${st}" data-t="${k}"><b>${TREE[k][0]}</b><small>${TREE[k][1]}</small><i>${st=='done'?'✓ 已研究':st=='lock'?'先研究上一个':c+' 金'}</i></button>`}).join('')+'</div>').join('')+'</div>'}
 function dialog(t,body,btns){if(G&&!G.net)G.paused=true;$('#dT').textContent=t;$('#dB').innerHTML=body;$('#dBtns').innerHTML=btns.map((b,i)=>`<button data-b="${i}">${b[0]}</button>`).join('');dlgFns=btns.map(b=>b[1]);$('#dlg').hidden=false}
 $('#dBtns').addEventListener('click',e=>{const b=e.target.closest('[data-b]');if(!b)return;$('#dlg').hidden=true;if(G&&!G.over)G.paused=false;dlgFns[+b.dataset.b]()});
 function restart(){newGame(G.o);$('#msg').innerHTML='';layout();if(G.human>=0)tips()}
@@ -471,15 +510,15 @@ function exec(pl,c){if(!pl||!pl.alive||!c)return null;const g=c.g||{land:1,sea:1
   const k=G.t-(pl.atkT||-99)<5?((pl.atkI||0)+1)%foes.length:0;pl.atkI=k;pl.atkT=G.t;const t=foes[k],pt={x:t.hq.x,y:t.hq.y};let n=0;
   for(const kk in g)if(g[kk])pl.ord[kk]=pt;for(const u of G.units)if(mine(u)){u.goal=pt;u.tg=null;n++}
   say(`${pl.name} 全军进攻 ${t.name}！`+(n?'':'（还没有兵）'),1);return t.name}
- if(c.a=='tech'){const k=c.k;if(!TECH[k]||pl.tech[k]>=3)return false;const cc=TC[pl.tech[k]];if(pl.gold<cc)return false;pl.gold-=cc;pl.tech[k]++;say(`${pl.name} 的${TECH[k][0]}升到 Lv${pl.tech[k]}！`,pl.i!==G.human);return true}
+ if(c.a=='tech'){const k=c.k;if(!canTech(pl,k))return false;const cc=tCost(k);if(pl.gold<cc)return false;pl.gold-=cc;pl.tk[k]=1;say(`${pl.name} 研究成功：${TREE[k][0]}！`,pl.i!==G.human);return true}
  return null}
 function act(c){const p=me();if(!p)return;c.g={...sel};
  if(G.mirror){
-  if(c.a=='q'){const cc=cost(p,c.t);if(p.gold<cc||p.n+p.q.length>=CAP){say(p.n+p.q.length>=CAP?'兵力满了（最多 60）':'金币不够！');return}p.gold-=cc;p.q.push(c.t)}
-  if(c.a=='tech'){const cc=TC[p.tech[c.k]];if(p.tech[c.k]>=3||p.gold<cc)return;p.gold-=cc;p.tech[c.k]++}
+  if(c.a=='q'){if(UT[c.t].need&&!has(p,UT[c.t].need)){say('先在科技树里研究「'+TREE[UT[c.t].need][0]+'」');return}const cc=cost(p,c.t);if(p.gold<cc||p.n+p.q.length>=CAP){say(p.n+p.q.length>=CAP?'兵力满了（最多 60）':'金币不够！');return}p.gold-=cc;p.q.push(c.t)}
+  if(c.a=='tech'){if(!canTech(p,c.k)||p.gold<tCost(c.k))return;p.gold-=tCost(c.k);p.tk[c.k]=1}
   netEmit('cmd',{...c,tok:NET.tok});snd(c.a=='tech'?'coin':'click');return}
  const r=exec(p,c);
- if(c.a=='q'){if(r)snd('click');else say(p.n+p.q.length>=CAP?'兵力满了（最多 60）':'金币不够！')}
+ if(c.a=='q'){if(r)snd('click');else if(UT[c.t].need&&!has(p,UT[c.t].need))say('先在科技树里研究「'+TREE[UT[c.t].need][0]+'」');else say(p.n+p.q.length>=CAP?'兵力满了（最多 60）':'金币不够！')}
  else if(c.a=='go'&&!r)say(Object.values(sel).some(v=>v)?'还没有能打仗的兵，先招兵吧！':'先在右边选上陆军/海军/空军');
  else snd(c.a=='tech'?'coin':'click')}
 $('#bar').addEventListener('click',e=>{const b=e.target.closest('.rb');if(b){act({a:'q',t:b.dataset.u});hud()}});
@@ -487,7 +526,7 @@ $('#side').addEventListener('click',e=>{const b=e.target.closest('[data-g]');if(
 $('#homeB').onclick=()=>act({a:'home'});
 $('#atkB').onclick=()=>act({a:'atk'});
 $('#techB').onclick=()=>{const t=$('#tech');t.hidden=!t.hidden;$('#techB').classList.toggle('on',!t.hidden);if(!t.hidden)renderTech()};
-$('#tech').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(!b)return;act({a:'tech',k:b.dataset.t});renderTech()});
+$('#tech').addEventListener('click',e=>{if(e.target.closest('[data-close]')){$('#tech').hidden=true;$('#techB').classList.remove('on');return}const b=e.target.closest('[data-t]');if(!b)return;const p=me(),k=b.dataset.t;if(p&&!canTech(p,k)){if(!has(p,k))say('先研究上面那一个');return}if(p&&p.gold<tCost(k)){say('金币不够！');return}act({a:'tech',k});renderTech()});
 $('#spdB').onclick=()=>{G.speed=G.speed==1?2:G.speed==2?4:1;$('#spdB').textContent=G.speed+'倍速'};
 $('#camB').onclick=()=>{autoCam=!autoCam;$('#camB').classList.toggle('on',autoCam)};
 $('#pauseB').onclick=()=>G.net?dialog('菜单','<p>联网中，游戏不会暂停。</p>',[['继续',()=>{}],[muted?'打开声音':'关掉声音',()=>{muted=!muted}],['退出联网',leaveNet]]):dialog('暂停一下','',[['继续',()=>{}],[muted?'打开声音':'关掉声音',()=>{muted=!muted}],['重新开始',restart],['回到菜单',toMenu]]);
@@ -600,16 +639,16 @@ function slimFx(a){const b=a.filter(f=>f[0]==1).slice(0,20),l=a.filter(f=>f[0]==
 function sendInit(pl){netEmit('init',{to:pl.tok,me:pl.i,mapk:G.mapk,is:G.is,m:G.m,pl:G.players.map(p=>({i:p.i,name:p.name,col:p.col,emp:p.emp,team:p.team,hq:{x:p.hq.x,y:p.hq.y,r:p.hq.r,mh:p.hq.mh,p:p.i},harbor:p.harbor,dir:p.dir}))})}
 function sendSnap(){if(NET.role!='host'||!NET.on||!G||!G.net)return;const U=[],r=Math.round;
  for(const u of G.units)U.push(u.id,UK.indexOf(u.t),u.p,r(u.x),r(u.y),r(u.ang*100),r(u.hp/u.mh*100),(u.boat?1:0)|(u.carry?2:0)|(u.slow>0?4:0)|(u.st=='dig'?8:0));
- const P=G.players.map(p=>[Math.floor(p.gold),r(p.hq.hp),p.alive?1:0,p.n,p.q.join(','),r(p.pt*10),p.tech.atk,p.tech.def,p.tech.mine,p.kills,p.human?1:0]);
+ const P=G.players.map(p=>[Math.floor(p.gold),r(p.hq.hp),p.alive?1:0,p.n,p.q.join(','),r(p.pt*10),Object.keys(p.tk).join(','),0,0,p.kills,p.human?1:0]);
  netEmit('s',{t:r(G.t*10),vt:r(G.vt),U,P,F:slimFx(G.netfx.splice(0)),E:G.netev.splice(0,6),ov:G.over?G.win:null})}
 function startMirror(d){if(NET.on&&G&&G.mirror&&!G.over)return;if(!Array.isArray(d.is)||!Array.isArray(d.pl)||!d.pl[d.me])return;
  NET.on=true;G={mode:'net',net:true,mirror:true,mapk:d.mapk,t:0,speed:1,units:[],fx:[],human:d.me,over:false,paused:false,vt:75,is:d.is,m:d.m||[],li:0,ld:.12,last:0};
- G.players=d.pl.map(p=>({...p,name:String(p.name).slice(0,12),hq:{...p.hq,hq:1,hp:p.hq.mh},gold:0,q:[],pt:0,tech:{atk:0,def:0,mine:0},alive:true,kills:0,n:0,ord:{},human:false}));G.tm=G.players.map(p=>p.team);
+ G.players=d.pl.map(p=>({...p,name:String(p.name).slice(0,12),hq:{...p.hq,hq:1,hp:p.hq.mh},gold:0,q:[],pt:0,tk:{},alive:true,kills:0,n:0,ord:{},human:false}));G.tm=G.players.map(p=>p.team);
  bake();const h=G.players[G.human].hq,hd=G.players[G.human].dir,zmin=Math.min(VW,VH)/WS*.95;cam.z=Math.max(zmin,VH/760);cam.x=h.x+hd.x*120;cam.y=h.y+hd.y*120+45/cam.z;autoCam=false;
  enterHud();tips()}
 function applySnap(d){if(!Array.isArray(d.U)||!Array.isArray(d.P))return;const now=performance.now()/1000;G.ld=Math.max(.05,Math.min(1,now-(G.last||now-.2)));NET.si=NET.si?NET.si*.8+G.ld*200:G.ld*1000;G.last=now;G.li=0;
  if(Math.abs(G.t-d.t/10)>1)G.t=d.t/10;G.vt=+d.vt||75;const meP=G.players[G.human],was=meP.alive;
- d.P.forEach((a,i)=>{const p=G.players[i];if(!p||!Array.isArray(a))return;p.gold=+a[0];p.hq.hp=+a[1];p.alive=!!a[2];p.n=+a[3];p.q=a[4]?String(a[4]).split(',').filter(k=>UT[k]):[];p.pt=a[5]/10;p.tech={atk:+a[6],def:+a[7],mine:+a[8]};p.kills=+a[9];p.human=!!a[10]});
+ d.P.forEach((a,i)=>{const p=G.players[i];if(!p||!Array.isArray(a))return;p.gold=+a[0];p.hq.hp=+a[1];p.alive=!!a[2];p.n=+a[3];p.q=a[4]?String(a[4]).split(',').filter(k=>UT[k]):[];p.pt=a[5]/10;p.tk={};String(a[6]||'').split(',').forEach(k=>{if(TREE[k])p.tk[k]=1});p.kills=+a[9];p.human=!!a[10]});
  const old=new Map(G.units.map(u=>[u.id,u])),nu=[],U=d.U;
  for(let i=0;i+7<U.length;i+=8){const id=U[i],t=UK[U[i+1]];if(!t||!G.players[U[i+2]])continue;let u=old.get(id);const x=+U[i+3],y=+U[i+4];
   const dS=Math.max(.05,Math.min(.6,G.ld));if(!u){u={id,t,p:U[i+2],x,y,mh:100,vx:0,vy:0}}else{const vx=(x-u.bx)/dS,vy=(y-u.by)/dS;u.vx=Math.abs(vx)<300?vx:0;u.vy=Math.abs(vy)<300?vy:0}u.bx=x;u.by=y;u.ang=U[i+5]/100;u.hp=+U[i+6];const f=U[i+7];u.boat=!!(f&1);u.carry=f&2?1:0;u.slow=f&4?1:0;u.st=f&8?'dig':'';nu.push(u)}
