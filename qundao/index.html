@@ -299,6 +299,7 @@ function upUnit(u,dt){const T=UT[u.t],pl=G.players[u.p];
  const sp=T.sp*1.15*(pl.emp=='steel'?.95:1)*(pl.emp=='thunder'&&u.t=='jet'?1.2:1)*(has(pl,'S3')&&u.t=='jet'?1.2:1)*(has(pl,'A3')&&u.t=='tank'?1.15:1)*(has(pl,'E1')&&u.t=='miner'?1.15:1)*(u.boat?(has(pl,'A1')?.91:.7):1)*(u.slow>0?.6:1)*(u.fz>G.t?1.3:1)*(pl.rage>G.t?1.2:1)*(u.frz>G.t?0:1);
  if(u.t=='miner'){upMiner(u,pl,sp,dt);return}
  if(u.frz>G.t)return;u.cd-=dt*(u.fz>G.t?1.3:1);u.rt-=dt;
+ if(u.force&&u.goal){const gx=u.goal.x+u.ox,gy=u.goal.y+u.oy;if(Math.hypot(gx-u.x,gy-u.y)>(u.fr||40)){u.tg=null;move(u,gx,gy,sp,dt);return}u.force=0}
  const rg=T.rg;
  if(u.tg&&(u.tg.hp<=0||dist(u,u.tg)>rg+300))u.tg=null;
  if(u.rt<=0){u.rt=.3+Math.random()*.2;const t=findTarget(u,rg+140);if(t&&(!u.tg||(t!==u.tg&&dist(u,t)<dist(u,u.tg)-40)))u.tg=t}
@@ -450,7 +451,10 @@ function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;
 
 /* ---------- 镜头 ---------- */
 let hot={x:C,y:C},hotT=0;
-function camUpdate(dt){
+const keys=new Set();
+addEventListener('keydown',e=>{if(e.target.closest&&e.target.closest('input,select'))return;const k=e.key;if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','w','a','s','d','W','A','S','D'].includes(k)){keys.add(k.toLowerCase());e.preventDefault()}else if(k=='+'||k=='='){cam.z*=1.15}else if(k=='-'||k=='_'){cam.z/=1.15}});
+addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));addEventListener('blur',()=>keys.clear());
+function camUpdate(dt){if(keys.size){const v=600/cam.z*dt;if(keys.has('arrowup')||keys.has('w'))cam.y-=v;if(keys.has('arrowdown')||keys.has('s'))cam.y+=v;if(keys.has('arrowleft')||keys.has('a'))cam.x-=v;if(keys.has('arrowright')||keys.has('d'))cam.x+=v;if(G&&G.mode!='demo')stopAuto()}
  if(autoCam&&!G.paused){hotT-=dt;if(hotT<=0){hotT=1.5;const f=G.units.filter(u=>u.tg);if(f.length){let best=null,bn=0;for(let i=0;i<12;i++){const a=pick(f);let n=0,sx=0,sy=0;for(const b of f)if(Math.abs(b.x-a.x)<350&&Math.abs(b.y-a.y)<350){n++;sx+=b.x;sy+=b.y}if(n>bn){bn=n;best={x:sx/n,y:sy/n}}}hot=best}else hot={x:C,y:C}}
   cam.x+=(hot.x-cam.x)*Math.min(1,dt*1.2);cam.y+=(hot.y-cam.y)*Math.min(1,dt*1.2)}
  const zmin=Math.min(VW,VH)/WS*.95;cam.z=Math.max(zmin,Math.min(2.2,cam.z));cam.x=Math.max(0,Math.min(WS,cam.x));cam.y=Math.max(0,Math.min(WS,cam.y))}
@@ -610,11 +614,11 @@ function tips(){say('点地图 = 派兵过去 · 拖动 = 看地图 · 双指 = 
 /* ---------- 指令（本机直接执行；联网客人发给房主执行） ---------- */
 function exec(pl,c){if(!pl||!pl.alive||!c)return null;const g=c.g||{land:1,sea:1,air:1},ids=Array.isArray(c.ids)&&c.ids.length?new Set(c.ids.slice(0,200)):null,mine=u=>u.p===pl.i&&u.t!='miner'&&(ids?ids.has(u.id):g[grp(u.t)]);
  if(c.a=='q')return UT[c.t]?queue(pl,c.t):false;
- if(c.a=='go'){const x=+c.x,y=+c.y;if(!isFinite(x)||!isFinite(y))return 0;let n=0;if(!ids)for(const k in g)if(g[k])pl.ord[k]={x,y};for(const u of G.units)if(mine(u)){u.goal=ids?{x,y}:pl.ord[grp(u.t)];if(ids){u.ox=rnd(-30,30);u.oy=rnd(-30,30)}u.tg=null;n++}return n}
- if(c.a=='home'){if(!ids)for(const k in g)if(g[k])pl.ord[k]=null;for(const u of G.units)if(mine(u)){u.goal=rally(pl,u.t);u.tg=null}say(pl.name+(pl.name=='你'?'':' ')+'全军回家防守！',pl.i!==G.human);return 1}
+ if(c.a=='go'){const x=+c.x,y=+c.y;if(!isFinite(x)||!isFinite(y))return 0;let n=0;if(!ids)for(const k in g)if(g[k])pl.ord[k]={x,y};for(const u of G.units)if(mine(u)){u.goal=ids?{x,y}:pl.ord[grp(u.t)];if(ids){u.ox=rnd(-30,30);u.oy=rnd(-30,30)}u.tg=null;u.force=1;u.fr=45;n++}return n}
+ if(c.a=='home'){if(!ids)for(const k in g)if(g[k])pl.ord[k]=null;for(const u of G.units)if(mine(u)){u.goal=rally(pl,u.t);u.tg=null;u.force=1;u.fr=70}say(pl.name+(pl.name=='你'?'':' ')+'全军回家防守！',pl.i!==G.human);return 1}
  if(c.a=='atk'){const foes=G.players.filter(p=>p.alive&&!p.ghost&&foe(p.i,pl.i)).sort((a,b)=>dist(a.hq,pl.hq)-dist(b.hq,pl.hq));if(!foes.length)return null;
   const k=G.t-(pl.atkT||-99)<5?((pl.atkI||0)+1)%foes.length:0;pl.atkI=k;pl.atkT=G.t;const t=foes[k],pt={x:t.hq.x,y:t.hq.y};let n=0;
-  if(!ids)for(const kk in g)if(g[kk])pl.ord[kk]=pt;for(const u of G.units)if(mine(u)){u.goal=pt;u.tg=null;n++}
+  if(!ids)for(const kk in g)if(g[kk])pl.ord[kk]=pt;for(const u of G.units)if(mine(u)){u.goal=pt;u.tg=null;u.force=1;u.fr=380;n++}
   say(`${pl.name} 全军进攻 ${t.name}！`+(n?'':'（还没有兵）'),1);return t.name}
  if(c.a=='tech'){const k=c.k;if(!canTech(pl,k))return false;const cc=tCost(k);if(pl.gold<cc)return false;pl.gold-=cc;learn(pl,k);say(`${pl.name} 研究成功：${TREE[k][0]}！`,pl.i!==G.human);return true}
  if(c.a=='sk')return useSkill(pl,c.k,+c.x,+c.y);
