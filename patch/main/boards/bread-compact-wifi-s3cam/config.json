@@ -1,0 +1,16 @@
+{
+    "type": "bread-compact-wifi-s3cam",
+    "target": "esp32s3",
+    "builds": [
+        {
+            "name": "hw679-s3cam-oled",
+            "build_options": {
+                "camera_hmirror": false,
+                "camera_vflip": false
+            },
+            "sdkconfig_append": [
+                "CONFIG_BREAD_COMPACT_WIFI_CAM_DISABLE_LCD=y"
+            ]
+        }
+    ]
+}

@@ -1,0 +1,55 @@
+name: Build Xiaozhi HW-679 S3-CAM firmware
+
+on:
+  push:
+    branches: [xiaozhi-cam]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container:
+      image: espressif/idf:release-v6.1
+    steps:
+      - name: Checkout this branch (patch files)
+        uses: actions/checkout@v4
+        with:
+          path: overlay
+
+      - name: Checkout xiaozhi-esp32 v2.6.0
+        uses: actions/checkout@v4
+        with:
+          repository: 78/xiaozhi-esp32
+          ref: v2.6.0
+          path: xiaozhi
+
+      - name: Apply HW-679 patch
+        shell: bash
+        run: python3 overlay/apply_patch.py xiaozhi
+
+      - name: Build
+        shell: bash
+        run: |
+          git config --global --add safe.directory '*'
+          source "$IDF_PATH/export.sh"
+          cd xiaozhi
+          python scripts/build.py bread-compact-wifi-s3cam --name hw679-s3cam-oled
+          ls -la build/merged-binary.bin
+          mkdir -p ../out && cp build/merged-binary.bin ../out/hw679-s3cam-oled.bin
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: hw679-s3cam-oled
+          path: out/hw679-s3cam-oled.bin
+
+      - name: Publish release asset
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: xiaozhi-cam-${{ github.run_number }}
+          name: Xiaozhi HW-679 S3-CAM build ${{ github.run_number }}
+          files: out/hw679-s3cam-oled.bin
+          make_latest: false
