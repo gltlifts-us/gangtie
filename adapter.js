@@ -20,7 +20,7 @@
         try{if(peer.disconnected&&!peer.destroyed)peer.reconnect()}catch(e){}connect();rtT=setTimeout(again,2000)};again()};
     // 快速通道：兵的位置用“不重发、不排队”的通道，丢一包就用下一包，不会整体卡住
     const fastOf=c=>{if(c._fast!==undefined)return c._fast;c._fast=null;try{const pc=c.peerConnection;if(pc&&pc.createDataChannel){const f=pc.createDataChannel('gtfx-fast',{negotiated:true,id:1013,ordered:false,maxRetransmits:0});f.onmessage=ev=>{lastRx=Date.now();try{deliver(c.peer,JSON.parse(ev.data))}catch(e){}};c._fast=f}}catch(e){}return c._fast};
-    const wire=c=>{fastOf(c);c.on('data',d=>{lastRx=Date.now();deliver(c.peer,d)});c.on('close',()=>lost(c));c.on('error',()=>{});
+    const wire=c=>{c.on('data',d=>{lastRx=Date.now();deliver(c.peer,d)});c.on('close',()=>lost(c));c.on('error',()=>{});
       try{c.peerConnection&&c.peerConnection.addEventListener('iceconnectionstatechange',()=>{const s=c.peerConnection.iceConnectionState;if(s==='failed'||s==='closed')lost(c)})}catch(e){}};
     if(!isHost){
       // 心跳：游戏中 8 秒收不到房主任何数据，就当断了，主动重连
@@ -42,7 +42,7 @@
       emit:async(topic,data)=>{const m={topic,data};const snap=topic==='u'||topic==='b'||(topic==='m'&&!(data&&data.run===0));
         const busy=c=>{try{return c.dataChannel&&c.dataChannel.bufferedAmount>(topic==='m'?96000:32000)}catch(e){return false}};
         if(isHost){let tgt=null;try{if(data&&data.to&&NET.G&&NET.G[data.to]&&NET.G[data.to].peer)tgt=NET.G[data.to].peer}catch(e){}
-          for(const c of conns.values()){if(!c.open||(tgt&&c.peer!==tgt))continue;if(topic==='u'){const f=fastOf(c);if(f&&f.readyState==='open'){if(f.bufferedAmount<24000)try{f.send(JSON.stringify(m));continue}catch(e){}else{room.skipped=(room.skipped||0)+1;continue}}}if(snap&&busy(c)){room.skipped=(room.skipped||0)+1;continue}try{c.send(m)}catch(e){}}}
+          for(const c of conns.values()){if(!c.open||(tgt&&c.peer!==tgt))continue;if(snap&&busy(c)){room.skipped=(room.skipped||0)+1;continue}try{c.send(m)}catch(e){}}}
         else if(host&&host.open)try{host.send(m)}catch(e){}},
       on:(t,f)=>{(L[t]=L[t]||[]).push(f);return()=>{L[t]=(L[t]||[]).filter(x=>x!==f)}},
       onPeers:f=>{P.push(f);return()=>{}},presence:async()=>{},peers:()=>[],connected:()=>!peer.disconnected,onConnection:()=>()=>{},
