@@ -262,7 +262,7 @@ const TYPES={
 const fromList=T=>Array.isArray(T.from)?T.from:[T.from];
 const armOf=e=>e.b?'bld':TYPES[e.type].arm;
 const RANKXP=[3,7,12],RANKNAME=['新兵','1级','2级','精英★'];
-const DIFF=[{name:'简单',inc:.6,wave:4,first:260,tick:2,strikeMul:2,mon:.6},{name:'普通',inc:1,wave:6,first:180,tick:1.5,strikeMul:1.4,mon:1},{name:'困难',inc:1.5,wave:8,first:120,tick:1,strikeMul:1.05,mon:1.5},{name:'💀地狱',inc:2.2,wave:9,first:100,tick:.7,strikeMul:.8,mon:2.5},{name:'🔥超级地狱',inc:3.2,wave:10,first:75,tick:.5,strikeMul:.55,mon:4},{name:'☠️超超级地狱',inc:3.8,wave:9,first:65,tick:.45,strikeMul:.5,mon:5}];
+const DIFF=[{name:'简单',inc:.6,wave:4,first:260,tick:2,strikeMul:2,mon:.6},{name:'普通',inc:1,wave:6,first:180,tick:1.5,strikeMul:1.4,mon:1},{name:'困难',inc:1.5,wave:8,first:120,tick:1,strikeMul:1.05,mon:1.5},{name:'💀地狱',inc:2.2,wave:9,first:100,tick:.7,strikeMul:.8,mon:2.5},{name:'🔥超级地狱',inc:3.2,wave:10,first:75,tick:.5,strikeMul:.55,mon:4},{name:'☠️超超级地狱',inc:3.5,wave:10,first:70,tick:.45,strikeMul:.5,mon:4.5}];
 const SIZES=[{n:'小',w:2400,h:1600},{n:'中',w:3000,h:2000},{n:'大',w:3600,h:2400},{n:'超大',w:4400,h:2900}];
 const LAYOUTS={lakes:'💧 湖泊',river:'🌉 大河和桥',mountain:'⛰️ 山口关隘',sea:'🌊 大海·海战'};let seaMap=false;const TODS={day:'☀️ 白天',dusk:'🌇 黄昏',night:'🌙 夜晚'};
 const MONEYS=[{n:'少 1500',v:1500},{n:'普通 3000',v:3000},{n:'多 6000',v:6000}];
@@ -289,8 +289,8 @@ const mySide=t=>PL[t].side===PL[0].side;
 function costOf(t,type){const T=TYPES[type];let c=T.cost||0;const f=PL[t]?PL[t].fac:'';if(f==='eagle'&&type==='heli')c*=.75;if(f==='dragon'&&T.infantry)c*=.75;if(f==='scorpion'&&type==='jeep')c*=.7;if(f==='shark'&&(T.ship||type==='shipyard'))c*=.75;return Math.round(c)}
 function spdMod(t,type){const T=TYPES[type];if(PL[t]&&PL[t].fac==='shark'&&T.ship)return 1.15;return PL[t]&&PL[t].fac==='wolf'&&!T.infantry&&!T.air&&!T.b?1.2:1}
 const hcap=e=>PL[e.team]&&PL[e.team].fac==='wolf'?150:100;
-function timeOf(t,type){const T=TYPES[type];let v=T.time;if(diff===5&&PL[t].ai&&!mySide(t))v*=.75;if(PL[t].fac==='dragon'&&T.infantry)v*=.5;return v}
-function hpMod(t,type){const T=TYPES[type],f=PL[t].fac;if(diff>=3&&PL[t].ai&&!mySide(t))return (diff===5?1.6:diff===4?1.45:1.2)*hpMod0(f,T);return hpMod0(f,T)}
+function timeOf(t,type){const T=TYPES[type];let v=T.time;if(diff===5&&PL[t].ai&&!mySide(t))v*=.9;if(PL[t].fac==='dragon'&&T.infantry)v*=.5;return v}
+function hpMod(t,type){const T=TYPES[type],f=PL[t].fac;if(diff>=3&&PL[t].ai&&!mySide(t))return (diff===5?1.55:diff===4?1.45:1.2)*hpMod0(f,T);return hpMod0(f,T)}
 function hpMod0(f,T){if(f==='bear'&&T.arm==='heavy')return 1.2;if(f==='lion'&&T.b)return 1.3;if(f==='shark'&&T.ship)return 1.25;return 1}
 function strikeT(t){let v=PL[t].fac==='eagle'?80:120;if(PL[t].ai&&!mySide(t))v*=DIFF[diff].strikeMul;return v}
 function canMake(t,type){const T=TYPES[type];if(T.fac&&T.fac!==PL[t].fac)return false;return reqOK(t,T)}
@@ -534,8 +534,7 @@ function spawn(type,team,x,y,done=true){const T=TYPES[type];const mhp=T.hp*hpMod
   if(T.b){e.b=1;e.built=done?1:0;e.queue=[];e.prog=0;if(!done)e.hp=mhp*.1;markBld(e,1)}
   if(type==='harv'){e.st='find';e.load=0}
   if(T.air)e.air=1;if(T.stealth)e.stealth=1;if(T.ship)e.ship=1;if(T.amph)e.amph=1;
-  if(diff===5&&!T.b&&PL[team]&&PL[team].ai&&!mySide(team))e.rank=1;
-  ents.push(e);return e}
+    ents.push(e);return e}
 function field(cx,cy,n){for(let i=0;i<n;i++){const x=Math.max(30,Math.min(W-30,cx+rand(-80,80))),y=Math.max(30,Math.min(H-30,cy+rand(-60,60)));ores.push({x,y,a:1200,ph:Math.random()*6,sh:[rand(-.3,.3),rand(-.3,.3),rand(-.3,.3)]})}}
 function has(team,type){return ents.some(e=>e.team===team&&e.type===type&&e.built>=1)}
 function reqOK(team,T){return(T.req||[]).every(r=>has(team,r))}
@@ -773,7 +772,7 @@ function update(dt){time+=dt;const half=Math.floor(time*2)!==Math.floor((time-dt
   crateT-=dt;if(crateT<=0){crateT=rand(25,45);if(crates.length<3+PL.length/2){for(let k=0;k<30;k++){const x=rand(120,W-120),y=rand(120,H-120);if(blk(cidx(x,y))||PL.some(P=>Math.hypot(x-P.home.x,y-P.home.y)<300))continue;crates.push({x,y,ph:rand(0,6)});break}}}
   for(const c of crates){if(c.got)continue;near(c.x,c.y,30,u=>{if(c.got||u.b||u.air||u.dead||Math.hypot(u.x-c.x,u.y-c.y)>20)return;c.got=1;pickCrate(c,u)})}
   crates=crates.filter(c=>!c.got);
-  for(const f of fx){f.t-=dt;if(f.vx!==undefined){f.x+=f.vx*dt;f.y+=f.vy*dt;f.vx*=.92;f.vy*=.92}}fx=fx.filter(f=>f.t>0);if(fx.length>1200)fx.splice(0,fx.length-1200);
+  for(const f of fx){f.t-=dt;if(f.vx!==undefined){f.x+=f.vx*dt;f.y+=f.vy*dt;f.vx*=.92;f.vy*=.92}}fx=fx.filter(f=>f.t>0);{const fm=touchUI?450:1200;if(fx.length>fm)fx.splice(0,fx.length-fm)};
   for(const c of clouds){c.x+=c.v*dt;c.y-=c.v*.4*dt;if(c.x>W+300){c.x=-300;c.y=rand(0,H+300)}}
   if(ents.some(e=>e.dead))ents=ents.filter(e=>!e.dead);
   shake=Math.max(0,shake-dt*25);
@@ -867,7 +866,7 @@ function newGame(){initAudio();try{localStorage.setItem('gtfx_cfg',JSON.stringif
     const nm=FACTIONS[fac].name+(i>0&&used[fac]>1?'·'+PCOL[i][3]:'');
     const style=['balanced','rush','turtle','tech'][Math.random()*4|0];
     PL.push({i,fac,name:nm,ic:FACTIONS[fac].ic,col:i,side,ai:i>0,home:pos[i],money:i===0?mv:(side===0&&team?mv:Math.round(mv*D.mon)),inc:i===0||(team&&side===0)?1:D.inc,pow:[0,0],low:false,strike:0,sup:0,alive:true,kills:0,losses:0,ranks:0,
-      cap:i===0?CAP:Math.round(Math.max(30,Math.round(CAP*4/Math.max(4,n)))*(diff===5?1.25:1)),
+      cap:i===0?CAP:Math.round(Math.max(30,Math.round(CAP*4/Math.max(4,n)))*(diff===5?1.1:1)),
       aiS:{t:2+i*.37,tick:D.tick*(n>4?1.3:1),wave:D.wave+(style==='rush'?-2:style==='turtle'?3:0),first:Math.max(D.first>=100?90:60,D.first+rand(0,40)+(style==='rush'?-50:style==='turtle'?60:0)),save:0,style,phase:'idle',grp:[],harT:rand(60,120)}})}
   netNewGameHook();
   if(diff>=4&&!team&&PL.some(P=>P.ai)){for(const P of PL)if(P.ai)P.side=90} // 超级地狱：电脑全部结盟一起打真人
@@ -881,7 +880,7 @@ function newGame(){initAudio();try{localStorage.setItem('gtfx_cfg',JSON.stringif
   const nOil=n+2+Math.round(W*H/4e6);for(let k=0,tries=0;k<nOil&&tries<600;tries++){const x=rand(150,W-150),y=rand(150,H-150);if(PL.some(P=>Math.hypot(x-P.home.x,y-P.home.y)<450))continue;if(obs.some(o=>Math.hypot(o.x-x,o.y-y)<o.r+50))continue;if(ores.some(o=>Math.hypot(o.x-x,o.y-y)<60))continue;if(oils.some(o=>Math.hypot(o.x-x,o.y-y)<350))continue;oils.push({x,y,owner:-1,t:0,ph:rand(0,6)});k++;markBld({x,y,s:22},1)}
   for(const P of PL){const h=P.home;const dx=ctr.x-h.x,dy=ctr.y-h.y,d=Math.hypot(dx,dy),ux=dx/d,uy=dy/d;
     spawn('hq',P.i,h.x,h.y);spawn('harv',P.i,h.x+ux*110,h.y+uy*110);for(let k=0;k<4;k++)spawn('inf',P.i,h.x+ux*90-uy*(k*18-27)+uy*60,h.y+uy*90+ux*(k*18-27)-ux*60);spawn('engineer',P.i,h.x+ux*140+uy*40,h.y+uy*140-ux*40);
-    if(diff===5&&P.ai&&!mySide(P.i)){spawn('harv',P.i,h.x-ux*110,h.y-uy*110);const kit=['tank','tank','tank','tank','inf','inf','inf','inf','rocket','aatrack'];let k=0;for(let tr=0;tr<400&&k<kit.length;tr++){const a=Math.random()*6.283,r=120+Math.random()*120,x=h.x+Math.cos(a)*r,y=h.y+Math.sin(a)*r;if(x<30||y<30||x>W-30||y>H-30||(typeof isWater==='function'&&isWater(x,y)))continue;spawn(kit[k++],P.i,x,y)}}}
+    if(diff===5&&P.ai&&!mySide(P.i)){spawn('harv',P.i,h.x-ux*110,h.y-uy*110);const kit=['tank','tank','inf','inf','rocket','aatrack'];let k=0;for(let tr=0;tr<400&&k<kit.length;tr++){const a=Math.random()*6.283,r=120+Math.random()*120,x=h.x+Math.cos(a)*r,y=h.y+Math.sin(a)*r;if(x<30||y<30||x>W-30||y>H-30||(typeof isWater==='function'&&isWater(x,y)))continue;spawn(kit[k++],P.i,x,y)}}}
   ores.forEach((o,i)=>o.oi=i);
   running=true;paused=false;resize();Z=ZB;centerOn(PL[0].home.x+(W/2-PL[0].home.x)*.15,PL[0].home.y+(H/2-PL[0].home.y)*.15);for(const P of PL)power(P.i);updateFog();
   document.getElementById('start').classList.add('hide');document.getElementById('end').classList.add('hide');buildUI();
@@ -1552,7 +1551,7 @@ function guestUpdate(dt){time+=dt;const half=Math.floor(time*2)!==Math.floor((ti
   projs=projs.filter(p=>!p.done);
   for(const p of planes){p.x+=p.dx*430*dt;p.y+=p.dy*430*dt}
   for(const b of beams)b.t-=dt;beams=beams.filter(b=>b.t>0);bombs=[];
-  for(const f of fx){f.t-=dt;if(f.vx!==undefined){f.x+=f.vx*dt;f.y+=f.vy*dt;f.vx*=.92;f.vy*=.92}}fx=fx.filter(f=>f.t>0);if(fx.length>1200)fx.splice(0,fx.length-1200);
+  for(const f of fx){f.t-=dt;if(f.vx!==undefined){f.x+=f.vx*dt;f.y+=f.vy*dt;f.vx*=.92;f.vy*=.92}}fx=fx.filter(f=>f.t>0);{const fm=touchUI?450:1200;if(fx.length>fm)fx.splice(0,fx.length-fm)};
   for(const c of clouds){c.x+=c.v*dt;c.y-=c.v*.4*dt;if(c.x>W+300){c.x=-300;c.y=rand(0,H+300)}}
   for(const o of oils)o.ph+=dt*3;
   shake=Math.max(0,shake-dt*25);
@@ -1603,7 +1602,7 @@ async function netOpen(code){if(!roomNS)throw new Error('no room');if(NET.room){
     else if(NET.role==='guest'&&NET.on&&p.peer===NET.peer&&running){msg('🌐 和房主断开了，游戏结束');endGame(false);document.getElementById('endT').textContent='🌐 和房主断开了'}}})}
 window.onNetBack=()=>{if(NET.role==='guest'&&NET.on){nEmit('ready',{tok:NET.tok});NET.parts={}}};
 function netSendStart(){clearInterval(NET.startT);const as={};for(const g of NET.gl)as[NET.G[g].tok]=g;const pay={cfg:NET.cfg,seed:NET.seed,coop:NET.coop,gf:NET.gfs,as};let n=0;const go=()=>{if(NET.gl.every(i=>NET.G[i].ready)||++n>40){clearInterval(NET.startT);return}nEmit('start',pay)};go();NET.startT=setInterval(go,1500)}
-function netBegin(){NET.on=true;NET.dead=new Set();NET.lostShown=0;
+function netBegin(){NET.on=true;if(touchUI||matchMedia('(pointer:coarse)').matches){DPR=Math.min(DPR,1.15);GFX.lite=true;try{resize()}catch(e){}}NET.dead=new Set();NET.lostShown=0;
   if(NET.role==='host'){const k=NET.gl.length;CFG.num=Math.min(7,Math.max(CFG.num,k+(NET.coop?1:0)));NET.cfg=JSON.parse(JSON.stringify(CFG));NET.gfs=NET.gl.map(g=>NET.G[g].fac)}
   const keep=JSON.stringify(CFG);if(NET.role==='guest')Object.assign(CFG,NET.cfg);
   const orig=Math.random;Math.random=mulberry(NET.seed);try{newGame()}finally{Math.random=orig}
