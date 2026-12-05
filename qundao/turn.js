@@ -2,5 +2,5 @@
 // 设备之间直连不上时，自动通过这里中转
 window.GTFX_TURN=[
   {urls:'stun:stun.relay.metered.ca:80'},
-  {urls:['turn:standard.relay.metered.ca:80','turn:standard.relay.metered.ca:80?transport=tcp','turn:standard.relay.metered.ca:443','turns:standard.relay.metered.ca:443?transport=tcp'],username:'a8514084e83041937a1515e9',credential:'OxmJ54tUuMnmc+cV'}
+  {urls:['turn:standard.relay.metered.ca:80','turn:standard.relay.metered.ca:80?transport=tcp','turn:standard.relay.metered.ca:443','turns:standard.relay.metered.ca:443?transport=tcp'],username:'9ef56abbeea9bba4099a38ec',credential:'WV92TuU1+jjt/kLW'}
 ];
