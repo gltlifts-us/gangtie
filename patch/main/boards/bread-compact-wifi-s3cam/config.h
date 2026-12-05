@@ -54,7 +54,7 @@
 #define XCLK_FREQ_HZ 20000000
 
 
-// HW-679 ESP32-S3-CAM: SSD1306 0.96" OLED on I2C (bus 1; bus 0 is used by the camera SCCB)
+// HW-679 ESP32-S3-CAM: SSD1306 0.96" OLED on I2C (bus 0; the camera SCCB driver uses bus 1)
 #define DISPLAY_SDA_PIN GPIO_NUM_20
 #define DISPLAY_SCL_PIN GPIO_NUM_19
 #define DISPLAY_WIDTH   128
