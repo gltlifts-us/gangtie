@@ -143,6 +143,7 @@ select{background:#0e3354;border:1px solid var(--line);border-radius:10px;paddin
   <div id="ais"></div></div>
   <div class="row" id="diffBox">电脑难度 <select id="diff"><option value="easy">简单</option><option value="normal" selected>普通</option><option value="hard">困难</option></select></div>
   <button id="start" class="big">开　战！</button>
+  <button id="loadB" class="nb ghost" style="width:100%;margin-top:10px" hidden>读取存档（接着上次玩）</button>
  </div>
 </div>
 
@@ -452,8 +453,30 @@ for(const pl of G.players){if(!pl.alive||G.over)continue;if(pl.ghost)continue;
  if(G.mapk=='volcano'&&!G.over){G.vt-=dt;if(G.vt<6&&!G.warned){G.warned=1;say('火山要喷发了！快离开中间！',1)}if(G.vt<=0){G.vt=75;G.warned=0;erupt()}}
  for(const f of G.fx)f.t+=dt;G.fx=G.fx.filter(f=>f.t<f.d)}
 
+/* ---------- 存档（存在这台设备的浏览器里） ---------- */
+const SVK='qdzb-save-',SLOTS=['1','2','3','auto'],MODEN={normal:'正常模式',defend:'兄弟守城',watch:'见证模式'};
+function lsGet(k){try{return localStorage.getItem(k)}catch(e){return null}}
+function lsSet(k,v){try{localStorage.setItem(k,v);return true}catch(e){return false}}
+function canSave(){return G&&!G.net&&!G.over&&MODEN[G.mode]}
+function packGame(){const g={};for(const k in G)if(!['fx','sel','netfx','netev'].includes(k))g[k]=G[k];
+ g.units=G.units.map(u=>{const c={...u};delete c.tg;c.mi=u.mi?G.m.indexOf(u.mi):-1;return c});
+ return JSON.stringify({v:1,uid:UID,at:Date.now(),cam:{x:cam.x,y:cam.y,z:cam.z},info:`${MODEN[G.mode]} · ${MAPS[G.mapk].n} · 打了 ${fmt(G.t)}`,G:g})}
+function slotInfo(k){const s=lsGet(SVK+k);if(!s)return null;try{const d=JSON.parse(s),t=new Date(d.at);return{d,label:`${d.info}（${t.getMonth()+1}月${t.getDate()}日 ${String(t.getHours()).padStart(2,'0')}:${String(t.getMinutes()).padStart(2,'0')}）`}}catch(e){return null}}
+function saveTo(k,quiet){if(!canSave())return false;const ok=lsSet(SVK+k,packGame());if(!quiet)say(ok?`已存到${k=='auto'?'自动存档':'存档 '+k}`:'这个浏览器存不了档');return ok}
+function saveMenu(){if(!canSave()){say(G&&G.net?'联网对战不能存档':'这局不能存档');return}
+ dialog('存到哪个格子？','<p>存在这台设备上，换手机或换浏览器就看不到了。</p>',['1','2','3'].map(k=>{const i=slotInfo(k);return[`存档 ${k}：${i?i.label:'（空）'}`,()=>{saveTo(k);G.paused=false}]}).concat([['不存了',()=>{}]]))}
+function loadMenu(){const list=SLOTS.map(k=>[k,slotInfo(k)]).filter(x=>x[1]);if(!list.length){say('还没有存档');return}
+ dialog('读取哪个存档？','',list.map(([k,i])=>[`${k=='auto'?'自动存档':'存档 '+k}：${i.label}`,()=>loadGame(i.d)]).concat([['算了',()=>{}]]))}
+function loadGame(d){try{const g=d.G;g.fx=[];g.sel=new Set();g.netfx=null;g.netev=null;g.paused=false;g.over=false;g.net=false;
+ g.units.forEach(u=>{u.tg=null;u.mi=u.mi>=0?g.m[u.mi]:null;if(u.goal&&!isFinite(u.goal.x))u.goal=null});UID=Math.max(UID,d.uid||0)+1;G=g;bake();
+ if(d.cam){cam.x=d.cam.x;cam.y=d.cam.y;cam.z=d.cam.z}autoCam=G.human<0;audio();enterHud();say('读档成功，接着打！')}catch(e){say('这个存档坏了，读不出来')}}
+function refreshLoadBtn(){$('#loadB').hidden=!SLOTS.some(k=>lsGet(SVK+k))}
+$('#loadB').onclick=()=>{audio();loadMenu()};
+let autoT=60;
+
 let last=performance.now();
 function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;
+ if(G&&canSave()&&!G.paused){autoT-=dt;if(autoT<=0){autoT=60;saveTo('auto',1)}}
  if(G){if(G.mirror)mirrorTick(dt);else if(!G.paused)for(let k=0;k<G.speed;k++)step(dt);camUpdate(dt);draw();hudT-=dt;if(hudT<=0){hudT=.2;hud()}}
  requestAnimationFrame(frame)}
 
@@ -617,7 +640,7 @@ function renderTech(){const p=me();if(!p)return;const k0=tSel,st=k=>has(p,k)?'do
 function dialog(t,body,btns){if(G&&!G.net)G.paused=true;$('#dT').textContent=t;$('#dB').innerHTML=body;$('#dBtns').innerHTML=btns.map((b,i)=>`<button data-b="${i}">${b[0]}</button>`).join('');dlgFns=btns.map(b=>b[1]);$('#dlg').hidden=false}
 $('#dBtns').addEventListener('click',e=>{const b=e.target.closest('[data-b]');if(!b)return;$('#dlg').hidden=true;if(G&&!G.over)G.paused=false;dlgFns[+b.dataset.b]()});
 function restart(){newGame(G.o);$('#msg').innerHTML='';layout();if(G.human>=0)tips()}
-function toMenu(){demo();$('#hud').hidden=true;$('#menu').hidden=false}
+function toMenu(){if(canSave())saveTo('auto',1);setTimeout(refreshLoadBtn,50);demo();$('#hud').hidden=true;$('#menu').hidden=false}
 function demo(){const pl=Array.from({length:5},()=>({emp:pick(EK),sty:pick(SK)}));newGame({mode:'demo',map:pick(Object.keys(MAPS)),diff:'normal',pl});G.speed=2}
 function tips(){say('点地图 = 派兵过去 · 拖动 = 看地图 · 双指 = 缩放');clearTimeout(tipT);tipT=setTimeout(()=>{if(me())say('矿兵会自己去挖水晶，记得派兵保护他们！')},2500)}
 
@@ -655,7 +678,7 @@ $('#techB').onclick=()=>{const t=$('#tech');t.hidden=!t.hidden;$('#techB').class
 $('#tech').addEventListener('click',e=>{if(e.target.closest('[data-close]')){$('#tech').hidden=true;$('#techB').classList.remove('on');return}const bb=e.target.closest('[data-buy]');if(bb){act({a:'tech',k:bb.dataset.buy});renderTech();skillUI();return}const b=e.target.closest('[data-t]');if(!b)return;tSel=b.dataset.t;renderTech()});
 $('#spdB').onclick=()=>{G.speed=G.speed==1?2:G.speed==2?4:1;$('#spdB').textContent=G.speed+'倍速'};
 $('#camB').onclick=()=>{autoCam=!autoCam;$('#camB').classList.toggle('on',autoCam)};
-$('#pauseB').onclick=()=>G.net?dialog('菜单','<p>联网中，游戏不会暂停。</p>',[['继续',()=>{}],[muted?'打开声音':'关掉声音',()=>{muted=!muted}],['退出联网',leaveNet]]):dialog('暂停一下','',[['继续',()=>{}],[muted?'打开声音':'关掉声音',()=>{muted=!muted}],['重新开始',restart],['回到菜单',toMenu]]);
+$('#pauseB').onclick=()=>G.net?dialog('菜单','<p>联网中，游戏不会暂停。</p>',[['继续',()=>{}],[muted?'打开声音':'关掉声音',()=>{muted=!muted}],['退出联网',leaveNet]]):dialog('暂停一下','',[['继续',()=>{}],['存档',saveMenu],[muted?'打开声音':'关掉声音',()=>{muted=!muted}],['重新开始',restart],['回到菜单',toMenu]]);
 $('#board').onclick=()=>$('#board').classList.toggle('mini');
 
 function order(wx,wy){const p=me();if(!p)return;
@@ -811,7 +834,7 @@ function resize(){DPR=Math.min(2,window.devicePixelRatio||1);VW=innerWidth;VH=in
 addEventListener('resize',resize);
 addEventListener('beforeunload',e=>{if(G&&G.mode!='demo'&&!G.over){e.preventDefault();e.returnValue=''}});
 document.addEventListener('gesturestart',e=>e.preventDefault());
-resize();renderSetup();demo();requestAnimationFrame(frame);
+resize();renderSetup();demo();refreshLoadBtn();requestAnimationFrame(frame);
 window.QD={get G(){return G},step,newGame,cam};
 }
 </script>
