@@ -1479,7 +1479,7 @@ function sendMeta(g){NET.sg=g;const a=[];for(const o of ores)a.push(o.oi,Math.ro
 function sendEv(g){const q=NET.evs[g];if(!q)return;if(q.length>600)q.splice(0,q.length-600);while(q.length)nEmit('e',{to:g,d:q.splice(0,120)})}
 function netHostTick(dt){NET.ta+=dt;NET.tb+=dt;NET.tm+=dt;NET.te+=dt;NET.tv-=dt;const gs=NET.rl;if(!gs.length)return;const two=gs.length>1;
   if(NET.tv<=0){NET.tv=.25;for(const g of gs)gVisCalc(g)}
-  if(NET.ta>=(two?.3:.2)){NET.ta=0;for(const g of gs)sendUnits(g)}if(NET.tb>=(two?1:.8)){NET.tb=0;for(const g of gs)sendBlds(g)}if(NET.tm>=(two?.5:.4)){NET.tm=0;for(const g of gs)sendMeta(g)}if(NET.te>=(two?.3:.2)){NET.te=0;for(const g of gs)sendEv(g)}}
+  if(NET.ta>=(two?.3:.2)){NET.ta=0;for(const g of gs)sendUnits(g)}if(NET.tb>=(two?1.4:1)){NET.tb=0;for(const g of gs)sendBlds(g)}if(NET.tm>=(two?.7:.5)){NET.tm=0;for(const g of gs)sendMeta(g)}if(NET.te>=(two?.3:.2)){NET.te=0;for(const g of gs)sendEv(g)}}
 function netWinCheck(){const sides=new Set(PL.filter(P=>P.alive).map(P=>P.side)),me=PL[0];
   if(sides.size<=1)endGame(me.alive||sides.has(me.side));
   else if(!me.alive&&!NET.lostShown){NET.lostShown=1;msg('💥 你被消灭了…可以继续看别人打')}
@@ -1502,7 +1502,7 @@ function netExec(d,g){if(!running||!d||typeof d.f!=='string')return;const M=new 
       case 'gift':NET.gTo=a.to|0;NET.giftIn=giftMoney(Math.max(0,+a.amt||0),a.to|0)||0;break}
   }catch(err){console.error(err)}
   finally{const out=NETCAP;NETCAP=null;swapTeams(g);sel=sv.sel.filter(e=>!e.dead);selBld=sv.selBld;runMode=sv.runMode;placing=sv.placing;strikeMode=sv.strikeMode;supMode=sv.supMode;sellArm=sv.sellArm;fogOn=sv.fogOn;Z=sv.Z;touchUI=sv.touchUI;
-    if(out.length)nEmit('rm',{to:g,m:out.slice(-3)});if(['place','produce','cancel','sell','fix','gift'].includes(d.f)){sendBlds(g);sendMeta(g)}if(NET.giftIn){netGiftNote(NET.gTo===g?0:NET.gTo,NET.giftIn);NET.giftIn=0}}}
+    if(out.length)nEmit('rm',{to:g,m:out.slice(-3)});if(['place','sell','gift'].includes(d.f)){const n=Date.now();if(n-(NET.G[g].qs||0)>800){NET.G[g].qs=n;sendBlds(g);sendMeta(g)}}if(NET.giftIn){netGiftNote(NET.gTo===g?0:NET.gTo,NET.giftIn);NET.giftIn=0}}}
 // ---- 客户端：收画面 ----
 function gSpawn(id,type,team,x,y){const e=spawn(type,team,x,y,true);e.id=id;e.nx=x;e.ny=y;e.nang=e.ang;e.nta=e.ta;e.seenT=time;return e}
 function gUnits(d){if(NET.role!=='guest'||!running||!Array.isArray(d.d))return;if(!d.i){const n=performance.now();if(NET.lu)NET.gap=NET.gap?NET.gap*.8+(n-NET.lu)*.2:n-NET.lu;NET.lu=n}const a=d.d;const M=new Map(ents.map(e=>[e.id,e]));
@@ -1584,7 +1584,7 @@ async function netOpen(code){if(!roomNS)throw new Error('no room');if(NET.room){
   const mine=m=>!m.sameTab&&NET.role==='guest'&&m.peer===NET.peer&&m.data&&m.data.to===NET.me;
   NET.room.on('hello',m=>{if(m.sameTab||NET.role!=='host')return;const d=m.data||{},tok=String(d.tok||'').slice(0,24);if(!tok)return;let g=NET.gl.find(i=>NET.G[i].tok===tok);
     if(!g){if(!NET.on){if(NET.gl.length>=NET.need)return;g=NET.gl.length+1;NET.gl.push(g);NET.G[g]={tok,fac:FACKEYS.includes(d.fac)?d.fac:FACKEYS[Math.random()*FACKEYS.length|0],ready:false};NET.evs[g]=[]}
-      else{g=NET.gl.find(i=>!NET.G[i].here);if(!g)return;NET.G[g].tok=tok;NET.G[g].ready=false}}
+      else{g=NET.gl.find(i=>!NET.G[i].here);if(!g){const now=Date.now();const cand=NET.gl.filter(i=>NET.gl.length===1||now-(NET.G[i].rx||0)>4000).sort((a,b)=>(NET.G[a].rx||0)-(NET.G[b].rx||0));g=cand[0]}if(!g)return;NET.G[g].tok=tok;NET.G[g].ready=false}}
     NET.G[g].peer=m.peer;NET.G[g].here=true;netRl();
     if(!NET.on){if(NET.gl.length<NET.need){netStat('房间号：'+NET.code+'　已经来了 '+NET.gl.length+' 个人，还差 '+(NET.need-NET.gl.length)+' 个人，人齐了自动开始…');return}NET.seed=(Math.random()*2**31)|0;netBegin()}
     netSendStart()});
@@ -1592,7 +1592,7 @@ async function netOpen(code){if(!roomNS)throw new Error('no room');if(NET.room){
     NET.peer=m.peer;NET.me=g;NET.sg=g;NET.coop=!!d.coop;NET.gfs=d.gf;NET.seed=d.seed;NET.cfg=d.cfg;netBegin();nEmit('ready',{tok:NET.tok})});
   NET.room.on('ready',m=>{if(m.sameTab||NET.role!=='host'||!NET.on)return;const tok=m.data&&m.data.tok;const g=NET.gl.find(i=>NET.G[i].tok===tok);if(!g||(NET.G[g].ready&&NET.G[g].peer===m.peer&&NET.G[g].here))return;NET.G[g].ready=true;NET.G[g].peer=m.peer;NET.G[g].here=true;NET.evs[g]=[];netRl();if(PL[g]&&PL[g].alive)PL[g].ai=false;
     if(NET.gl.every(i=>NET.G[i].ready))clearInterval(NET.startT);msg('🌐 '+(PL[g]?PL[g].ic+PL[g].name:'玩家')+' 进来了！')});
-  NET.room.on('cmd',m=>{if(m.sameTab||NET.role!=='host')return;const g=NET.rl.find(i=>NET.G[i].peer===m.peer);if(g)netExec(m.data,g)});
+  NET.room.on('cmd',m=>{if(m.sameTab||NET.role!=='host')return;const g=NET.rl.find(i=>NET.G[i].peer===m.peer);if(g)NET.G[g].rx=Date.now();if(g)netExec(m.data,g)});
   NET.room.on('u',m=>{if(mine(m))gUnits(m.data)});NET.room.on('b',m=>{if(mine(m))gBlds(m.data)});NET.room.on('m',m=>{if(mine(m))gMeta(m.data)});NET.room.on('e',m=>{if(mine(m))gEvents(m.data)});
   NET.room.on('rm',m=>{if(mine(m)&&Array.isArray(m.data.m)&&m.data.m.length)msg(String(m.data.m[m.data.m.length-1]).slice(0,80))});
   NET.room.onPeers(ch=>{for(const p of ch.left){
@@ -1618,7 +1618,7 @@ function netUI(){const box=document.getElementById('netBox');if(!box)return;if(!
   const setN=n=>{NET.need=n-1;$('nP2').classList.toggle('on',n===2);$('nP3').classList.toggle('on',n===3)};setN(2);$('nP2').onclick=()=>setN(2);$('nP3').onclick=()=>setN(3);
   $('netHost').onclick=async()=>{initAudio();netReset();const code=String(1000+(Math.random()*9000|0));NET.role='host';netStat('正在开房间…');
     try{await netOpen(code);netStat('房间号：'+code+'　让另外 '+NET.need+' 个人打开这个游戏，输入房间号点“加入”（'+(NET.coop?'大家一队打电脑':'互相对打')+'）。人齐了自动开始…')}catch(e){netStat('开房间失败，请稍后再试');NET.role=null}};
-  $('netJoin').onclick=async()=>{initAudio();const code=($('netCode').value||'').trim();if(!/^\d{4}$/.test(code)){netStat('请输入 4 位房间号');return}netReset();NET.role='guest';NET.tok=Math.random().toString(36).slice(2,12);netStat('正在加入房间 '+code+'…');
+  $('netJoin').onclick=async()=>{initAudio();const code=($('netCode').value||'').trim();if(!/^\d{4}$/.test(code)){netStat('请输入 4 位房间号');return}netReset();NET.role='guest';{let t=null;try{t=localStorage.getItem('gtfx_tok_'+code)}catch(e){}NET.tok=t||Math.random().toString(36).slice(2,12);try{localStorage.setItem('gtfx_tok_'+code,NET.tok)}catch(e){}}netStat('正在加入房间 '+code+'…');
     try{await netOpen(code);netStat('找到房间 '+code+' 了，正在连接房主…');let n=0;clearInterval(NET.helloT);const hi=()=>{if(NET.on||++n>80){clearInterval(NET.helloT);if(!NET.on)netStat('等了很久还没开始：看看房间号对不对，或者人还没到齐');return}nEmit('hello',{fac:CFG.fac,tok:NET.tok})};hi();NET.helloT=setInterval(hi,1500)}catch(e){netStat('加入失败，请稍后再试');NET.role=null}}}
 (async()=>{try{if(window.claude&&claude.use)roomNS=await claude.use('room')}catch(e){roomNS=null}netUI()})();
 
