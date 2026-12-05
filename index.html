@@ -1479,7 +1479,7 @@ function sendMeta(g){NET.sg=g;const a=[];for(const o of ores)a.push(o.oi,Math.ro
 function sendEv(g){const q=NET.evs[g];if(!q)return;if(q.length>600)q.splice(0,q.length-600);while(q.length)nEmit('e',{to:g,d:q.splice(0,120)})}
 function netHostTick(dt){NET.ta+=dt;NET.tb+=dt;NET.tm+=dt;NET.te+=dt;NET.tv-=dt;const gs=NET.rl;if(!gs.length)return;const two=gs.length>1;
   if(NET.tv<=0){NET.tv=.25;for(const g of gs)gVisCalc(g)}
-  if(NET.ta>=(two?.3:.2)){NET.ta=0;for(const g of gs)sendUnits(g)}if(NET.tb>=(two?1.4:1)){NET.tb=0;for(const g of gs)sendBlds(g)}if(NET.tm>=(two?.7:.5)){NET.tm=0;for(const g of gs)sendMeta(g)}if(NET.te>=(two?.3:.2)){NET.te=0;for(const g of gs)sendEv(g)}}
+  if(NET.ta>=(two?.3:.2)){NET.ta=0;for(const g of gs)sendUnits(g)}if(NET.tb>=(two?1:.8)){NET.tb=0;for(const g of gs)sendBlds(g)}if(NET.tm>=(two?.5:.4)){NET.tm=0;for(const g of gs)sendMeta(g)}if(NET.te>=(two?.3:.2)){NET.te=0;for(const g of gs)sendEv(g)}}
 function netWinCheck(){const sides=new Set(PL.filter(P=>P.alive).map(P=>P.side)),me=PL[0];
   if(sides.size<=1)endGame(me.alive||sides.has(me.side));
   else if(!me.alive&&!NET.lostShown){NET.lostShown=1;msg('💥 你被消灭了…可以继续看别人打')}
@@ -1502,7 +1502,7 @@ function netExec(d,g){if(!running||!d||typeof d.f!=='string')return;const M=new 
       case 'gift':NET.gTo=a.to|0;NET.giftIn=giftMoney(Math.max(0,+a.amt||0),a.to|0)||0;break}
   }catch(err){console.error(err)}
   finally{const out=NETCAP;NETCAP=null;swapTeams(g);sel=sv.sel.filter(e=>!e.dead);selBld=sv.selBld;runMode=sv.runMode;placing=sv.placing;strikeMode=sv.strikeMode;supMode=sv.supMode;sellArm=sv.sellArm;fogOn=sv.fogOn;Z=sv.Z;touchUI=sv.touchUI;
-    if(out.length)nEmit('rm',{to:g,m:out.slice(-3)});if(NET.giftIn){netGiftNote(NET.gTo===g?0:NET.gTo,NET.giftIn);NET.giftIn=0}}}
+    if(out.length)nEmit('rm',{to:g,m:out.slice(-3)});if(['place','produce','cancel','sell','fix','gift'].includes(d.f)){sendBlds(g);sendMeta(g)}if(NET.giftIn){netGiftNote(NET.gTo===g?0:NET.gTo,NET.giftIn);NET.giftIn=0}}}
 // ---- 客户端：收画面 ----
 function gSpawn(id,type,team,x,y){const e=spawn(type,team,x,y,true);e.id=id;e.nx=x;e.ny=y;e.nang=e.ang;e.nta=e.ta;e.seenT=time;return e}
 function gUnits(d){if(NET.role!=='guest'||!running||!Array.isArray(d.d))return;if(!d.i){const n=performance.now();if(NET.lu)NET.gap=NET.gap?NET.gap*.8+(n-NET.lu)*.2:n-NET.lu;NET.lu=n}const a=d.d;const M=new Map(ents.map(e=>[e.id,e]));
@@ -1515,7 +1515,7 @@ function gUnits(d){if(NET.role!=='guest'||!running||!Array.isArray(d.d))return;i
 function gHurt(e){if(time-NET.lastBHurt>10){NET.lastBHurt=time;msg('⚠️ 基地遭到攻击！（空格键/点小地图去看看）');say('ba','基地遭到攻击',12,1);lastEvent={x:e.x,y:e.y}}}
 function gBlds(d){if(NET.role!=='guest'||!running||!Array.isArray(d.d))return;const M=new Map(ents.map(e=>[e.id,e]));
   for(const r of d.d){if(!Array.isArray(r))continue;const [id,ti,team,x,y,hp,mx,b100,p100,rx,ry,fix,q]=r;const type=TK[ti];if(!type||NET.dead.has(id))continue;let e=M.get(id);
-    if(!e){e=gSpawn(id,type,team,x,y);if(b100<100&&team===0){}}
+    if(!e){e=gSpawn(id,type,team,x,y);if(team===0)for(const o of ents)if(o.ghost&&!o.dead&&Math.hypot(o.x-x,o.y-y)<40)o.dead=true}
     const was=e.built;e.team=team;if(e.team===0&&hp<e.hp-1)gHurt(e);e.hp=hp;e.max=mx;e.built=b100/100;e.prog=p100/100;e.rally=rx>=0?{x:rx,y:ry}:null;e.fixing=!!fix;e.queue=typeof q==='string'&&q?q.split('.').map(i=>TK[+i]).filter(Boolean):[];e.seenT=time;e.bseq=d.k;
     if(team===0&&was<1&&e.built>=1){msg('✅ '+TYPES[type].name+' 建好了');say('bd','建造完成',4)}}
   gSeqDone('b',d,e=>e.b)}
@@ -1571,7 +1571,7 @@ const isG=()=>NET.role==='guest';
 {const o=sellBld;sellBld=function(){if(isG()){const b=selBld;if(!b||b.team!==0)return;if(b.type==='hq'){msg('指挥中心不能卖');return}if(time-sellArm>2){sellArm=time;msg('💲 再点一次确认出售 '+TYPES[b.type].name);return}gSend('sell');selBld=null;snd('build');return}return o()}}
 {const o=launchStrike;launchStrike=function(team,x,y){if(isG()&&team===0){gSend('strike',{x,y});msg('✈️ 轰炸机出发！');return}return o(team,x,y)}}
 {const o=fireSat;fireSat=function(team,x,y){if(isG()&&team===0){gSend('sat',{x,y});return}netAll(['s',x|0,y|0]);return o(team,x,y)}}
-{const o=tap;tap=function(w,mods={}){if(isG()){if(placing){if(canPlace(placing,0,w.x,w.y)){gSend('place',{t:placing,x:w.x,y:w.y});snd('build');if(!mods.shift)placing=null}else msg(TYPES[placing].coast?'放不了：船坞要盖在海边，并且离自己的建筑不远':'放不了：要在自己建筑附近的空地');return}
+{const o=tap;tap=function(w,mods={}){if(isG()){if(placing){if(canPlace(placing,0,w.x,w.y)){gSend('place',{t:placing,x:w.x,y:w.y});snd('build');try{const g=spawn(placing,0,w.x,w.y,false);g.id=-g.id;g.ghost=1;g.seenT=time}catch(e){}if(!mods.shift)placing=null}else msg(TYPES[placing].coast?'放不了：船坞要盖在海边，并且离自己的建筑不远':'放不了：要在自己建筑附近的空地');return}
     if(!strikeMode&&!supMode&&sel.some(u=>u.type==='engineer')){const e=pickAt(w);if(e&&e.team===0&&e.b&&e.hp<e.max){command(w);msg('🔧 工兵去修理');return}}}
   return o(w,mods)}}
 {const o=makeTrench;makeTrench=function(x,y){netAll(['t',x|0,y|0]);return o(x,y)}}
