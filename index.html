@@ -242,7 +242,7 @@ const TYPES={
   engineer:{hp:50,s:7,spd:55,cost:300,time:4,from:'barracks',arm:'inf',name:'工兵',ic:'👷',infantry:1,desc:'修建筑；挖战壕最快'},
   inf:{hp:60,s:7,spd:55,cost:100,time:3,from:'barracks',arm:'inf',w:'mg',dmg:9,range:85,rof:.8,name:'步兵',ic:'🪖',infantry:1,desc:'便宜，打步兵好，也能打飞机'},
   rpg:{hp:55,s:7,spd:50,cost:250,time:4,from:'barracks',arm:'inf',w:'missile',dmg:30,range:135,rof:2,proj:'rocket',name:'火箭兵',ic:'🧨',infantry:1,desc:'打坦克和飞机'},
-  flamer:{hp:130,s:7,spd:56,cost:220,time:4,from:'barracks',arm:'inf',w:'fire',dmg:22,range:92,rof:.55,splash:36,name:'龙焰兵',ic:'🔥',infantry:1,fac:'dragon',desc:'神龙专属：皮厚，喷火烧一片步兵和房子'},
+  flamer:{hp:130,s:7,spd:56,cost:220,time:4,from:'barracks',arm:'inf',w:'fire',dmg:18,range:92,rof:.6,splash:30,name:'龙焰兵',ic:'🔥',infantry:1,fac:'dragon',desc:'神龙专属：皮厚，喷火烧一片步兵和房子'},
   medic:{hp:60,s:7,spd:58,cost:200,time:4,from:'barracks',arm:'inf',name:'医疗兵',ic:'⛑️',infantry:1,heal:12,desc:'自动给附近步兵治疗'},
   sniper:{hp:45,s:7,spd:50,cost:500,time:6,from:'barracks',arm:'inf',w:'snipe',dmg:45,range:245,rof:2.2,name:'狙击手',ic:'🔭',infantry:1,req:['tech'],sight:290,desc:'超远距离，一枪打倒步兵'},
   harv:{hp:420,s:14,spd:60,cost:600,time:8,from:['hq','refinery'],arm:'light',name:'矿车',ic:'🚚',desc:'挖金矿赚钱'},
@@ -262,7 +262,7 @@ const TYPES={
 const fromList=T=>Array.isArray(T.from)?T.from:[T.from];
 const armOf=e=>e.b?'bld':TYPES[e.type].arm;
 const RANKXP=[3,7,12],RANKNAME=['新兵','1级','2级','精英★'];
-const DIFF=[{name:'简单',inc:.6,wave:4,first:260,tick:2,strikeMul:2,mon:.6},{name:'普通',inc:1,wave:6,first:180,tick:1.5,strikeMul:1.4,mon:1},{name:'困难',inc:1.5,wave:8,first:120,tick:1,strikeMul:1.05,mon:1.5},{name:'💀地狱',inc:2.2,wave:9,first:100,tick:.7,strikeMul:.8,mon:2.5,hp:1.2,rof:.85},{name:'💀地狱Ⅱ',inc:2.6,wave:9,first:95,tick:.6,strikeMul:.7,mon:3,hp:1.3,rof:.8},{name:'💀地狱Ⅲ·电脑结盟',inc:2.6,wave:10,first:90,tick:.6,strikeMul:.7,mon:3,hp:1.3,rof:.8,ally:1},{name:'🔥超级地狱',inc:3.2,wave:10,first:75,tick:.5,strikeMul:.55,mon:4,hp:1.45,rof:.7,ally:1},{name:'☠️超超级地狱',inc:3.5,wave:10,first:70,tick:.45,strikeMul:.5,mon:4.5,hp:1.55,rof:.65,ally:1,bt:.9,cap:1.1,kit:1}];
+const DIFF=[{name:'简单',inc:.6,wave:4,first:260,tick:2,strikeMul:2,mon:.6},{name:'普通',inc:1,wave:6,first:180,tick:1.5,strikeMul:1.4,mon:1},{name:'困难',inc:1.5,wave:8,first:120,tick:1,strikeMul:1.05,mon:1.5},{name:'💀地狱',inc:2.2,wave:9,first:100,tick:.7,strikeMul:.8,mon:1.5,hp:1.2,rof:.85},{name:'💀地狱Ⅱ',inc:2.6,wave:9,first:95,tick:.6,strikeMul:.7,mon:1.7,hp:1.3,rof:.8},{name:'💀地狱Ⅲ·电脑结盟',inc:2.6,wave:10,first:90,tick:.6,strikeMul:.7,mon:1.7,hp:1.3,rof:.8,ally:1},{name:'🔥超级地狱',inc:3.2,wave:10,first:75,tick:.5,strikeMul:.55,mon:2,hp:1.45,rof:.7,ally:1},{name:'☠️超超级地狱',inc:3.5,wave:10,first:70,tick:.45,strikeMul:.5,mon:2.3,hp:1.55,rof:.65,ally:1,bt:.9,cap:1.1,kit:1}];
 const SIZES=[{n:'小',w:2400,h:1600},{n:'中',w:3000,h:2000},{n:'大',w:3600,h:2400},{n:'超大',w:4400,h:2900}];
 const LAYOUTS={lakes:'💧 湖泊',river:'🌉 大河和桥',mountain:'⛰️ 山口关隘',sea:'🌊 大海·海战'};let seaMap=false;const TODS={day:'☀️ 白天',dusk:'🌇 黄昏',night:'🌙 夜晚'};
 const MONEYS=[{n:'少 1500',v:1500},{n:'普通 3000',v:3000},{n:'多 6000',v:6000}];
