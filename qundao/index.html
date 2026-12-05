@@ -123,10 +123,11 @@ select{background:#0e3354;border:1px solid var(--line);border-radius:10px;paddin
   <p class="sub">九座岛，一场海陆空大战。抢下中间的水晶矿，拆掉所有敌人的主城！</p>
   <div class="tabs" id="tabs">
    <button data-mode="normal" class="on"><b>正常模式</b><small>你亲自指挥，和电脑打</small></button>
-   <button data-mode="defend"><b>兄弟守城</b><small>敌军一波波来，守住几波</small></button>
+   <button data-mode="defend"><b>兄弟守城</b><small>敌军一波波来，一起守</small></button>
    <button data-mode="watch"><b>见证模式</b><small>当观众，看电脑互相打</small></button>
    <button data-mode="net"><b>联网对战</b><small>两台手机一起玩</small></button>
   </div>
+  <div id="defBox" hidden><p class="st">兄弟两个人一起守：一台点下面的按钮开房间，另一台去「联网对战」输入房间号加入。<br>一个人也能守：直接选地图、点「开战」。</p><button class="nb" id="defNetB">两个人一起守（开房间）</button></div>
   <div id="netBox" hidden>
    <h3>联网对战</h3>
    <div class="row wrap"><input id="nmIn" maxlength="6" placeholder="你的名字" aria-label="你的名字" autocomplete="off"></div>
@@ -687,7 +688,7 @@ const opt=(v,t,c)=>`<option value="${v}" ${v==c?'selected':''}>${t}</option>`;
 function renderSetup(){
  for(const b of document.querySelectorAll('#tabs button'))b.classList.toggle('on',b.dataset.mode==cfg.mode);
  const m=cfg.mode,nm=m=='normal'||m=='defend',df=m=='defend',net=m=='net',host=net&&NET.role=='host',guest=net&&NET.role=='guest';
- $('#netBox').hidden=!net;$('#mapBox').hidden=net&&!host;$('#youBox').hidden=!(nm||net);$('#aiBox').hidden=(net&&!host)||df||(host&&$('#teamSel').value=='defend');$('#diffBox').hidden=!(nm||host);$('#teamBox').hidden=!host;$('#start').hidden=net&&!host;
+ $('#netBox').hidden=!net;$('#defBox').hidden=!df;$('#mapBox').hidden=net&&!host;$('#youBox').hidden=!(nm||net);$('#aiBox').hidden=(net&&!host)||df||(host&&$('#teamSel').value=='defend');$('#diffBox').hidden=!(nm||host);$('#teamBox').hidden=!host;$('#start').hidden=net&&!host;
  $('#netBtns').hidden=!!NET.role;$('#leaveRow').hidden=!NET.role;$('#nmIn').disabled=!!NET.role;
  if(net&&!roomNS&&!NET.role)$('#netSt').textContent='这个页面暂时连不上联网功能。请稍等几秒；还不行就用独立网页版打开。';
  $('#maps').innerHTML=Object.entries(MAPS).map(([k,v])=>`<button class="card ${k==cfg.map?'on':''}" data-map="${k}"><b>${v.n}</b><small>${v.d}</small></button>`).join('');
@@ -738,7 +739,7 @@ function lobbyList(){return[{nm:myNm(),emp:cfg.you,host:1},...NET.guests.map(g=>
 function lobbyTick(){if(NET.role!='host')return;const n0=NET.guests.length,now=Date.now();if(!NET.on)NET.guests=NET.guests.filter(g=>now-g.seen<9000);
  if(!NET.on){netEmit('lobby',{list:lobbyList(),run:0});if(NET.guests.length!=n0)renderSetup();else renderLobby()}}
 function renderLobby(){const el=$('#lobby');if(!el)return;const L=NET.role=='host'?lobbyList():NET.role=='guest'?NET.list:[];
- el.innerHTML=(NET.role=='host'&&NET.code?`<div class="code">房间号 <b>${NET.code}</b></div>`:'')+(L.length?'<b>房间里的人</b>'+L.map((p,i)=>`<div class="rk"><i class="dot" style="background:${COLORS[i]}"></i>${esc(p.nm)}${p.host?' <small>房主</small>':''} <small>${EMP[p.emp]?EMP[p.emp].n:''}</small></div>`).join('')+(NET.role=='host'&&L.length<2?'<p class="sub">等人加入…</p>':''):'')}
+ el.innerHTML=(NET.role=='host'&&NET.code?`<div class="code">房间号 <b>${NET.code}</b>${$('#teamSel').value=='defend'?' <small>玩法：兄弟守城</small>':''}</div>`:'')+(L.length?'<b>房间里的人</b>'+L.map((p,i)=>`<div class="rk"><i class="dot" style="background:${COLORS[i]}"></i>${esc(p.nm)}${p.host?' <small>房主</small>':''} <small>${EMP[p.emp]?EMP[p.emp].n:''}</small></div>`).join('')+(NET.role=='host'&&L.length<2?'<p class="sub">等人加入…</p>':''):'')}
 function wireRoom(){const r=NET.room;
  if(NET.role=='host'){
   r.on('hello',m=>{if(!okM(m))return;const d=m.data||{},tok=String(d.tok||'').slice(0,16);if(!tok)return;let g=NET.guests.find(x=>x.tok==tok);
@@ -795,7 +796,8 @@ function applySnap(d){if(!Array.isArray(d.U)||!Array.isArray(d.P))return;const n
 function mirrorTick(dt){G.t+=dt;G.li+=dt;const a=Math.min(G.li,.5),k=Math.min(1,dt*10);for(const u of G.units){const tx=u.bx+u.vx*a,ty=u.by+u.vy*a,dx=tx-u.x,dy=ty-u.y;if(dx*dx+dy*dy>250*250){u.x=tx;u.y=ty}else{u.x+=dx*k;u.y+=dy*k}}for(const f of G.fx)f.t+=dt;G.fx=G.fx.filter(f=>f.t<f.d)}
 async function leaveNet(){await leaveRoom();$('#dlg').hidden=true;$('#codeIn').value='';netNote('');toMenu();cfg.mode='net';renderSetup()}
 function backLobby(){clearInterval(NET.sT);NET.on=false;$('#dlg').hidden=true;toMenu();cfg.mode='net';renderSetup();if(NET.role=='host')netNote(`房间号 ${NET.code}　人到齐了就点“开战”`);else if(NET.role=='guest')netNote('✅ 在房间 '+NET.code+' 里，等房主开始下一局…')}
-$('#hostB').onclick=hostRoom;$('#joinB').onclick=joinRoom;$('#leaveB').onclick=async()=>{await leaveRoom();netNote('');renderSetup()};
+$('#hostB').onclick=hostRoom;
+$('#defNetB').onclick=()=>{cfg.mode='net';$('#teamSel').value='defend';renderSetup();hostRoom()};$('#joinB').onclick=joinRoom;$('#leaveB').onclick=async()=>{await leaveRoom();netNote('');renderSetup()};
 function resize(){DPR=Math.min(2,window.devicePixelRatio||1);VW=innerWidth;VH=innerHeight;cv.width=Math.round(VW*DPR);cv.height=Math.round(VH*DPR);const ms=mini.clientWidth;if(ms)mini.width=mini.height=Math.round(ms*DPR)}
 addEventListener('resize',resize);
 addEventListener('beforeunload',e=>{if(G&&G.mode!='demo'&&!G.over){e.preventDefault();e.returnValue=''}});
