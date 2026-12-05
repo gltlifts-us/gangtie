@@ -173,7 +173,7 @@ let UID=1,tipT=0,DPR=1,VW=0,VH=0,G=null,autoCam=true,muted=false,AC=null,lastSho
 const COLORS=['#ef4136','#2f86f6','#ffc43d','#3cc463','#b05cf0','#ff8a1e','#22d3d3','#ff5fae','#4a4f5c'];
 const EMP={
  steel:{n:'钢铁帝国',d:'坦克血多30%、便宜15%，全军稍慢',fav:{tank:4}},
- sea:{n:'深海王国',d:'潜艇战舰伤害+25%、便宜15%',fav:{sub:3,ship:3}},
+ sea:{n:'深海王国',d:'海军（潜艇、战舰、巡洋舰）血+10%、攻击+10%、便宜15%；其他兵贵5%、血-10%、攻击-5%',fav:{sub:3,ship:3}},
  thunder:{n:'雷霆联邦',d:'战机更快更狠，便宜10%',fav:{jet:4}},
  flame:{n:'烈焰部落',d:'步兵火箭兵便宜25%、造得快',fav:{inf:4,rocket:3}},
  frost:{n:'冰霜帝国',d:'主城血+50%、炮台双倍，打中会冻慢敌人',fav:{rocket:2,tank:2}},
@@ -213,6 +213,7 @@ const TREE={
  D6:['绝对零度','主城每 15 秒放冰环，冻住附近敌人 2.5 秒',950,'D4'],S6:['海啸','技能：海上所有敌人掉 40% 血（120 秒一次）',1000,'S4'],S7:['航母舰队','巡洋舰和轰炸机攻击 +35%，战机倒下 15 秒后复活',1050,'S5']};
 const TK=Object.keys(TREE),tCost=k=>TREE[k][2],tPre=k=>TREE[k][3];
 const pCost=(pl,k)=>Math.round(tCost(k)*(pl&&pl.emp=='mech'?.8:1));
+const NAVAL=t=>t=='sub'||t=='ship'||t=='cruiser';
 const has=(pl,k)=>!!(pl&&pl.tk&&pl.tk[k]),tCount=pl=>Object.keys(pl.tk||{}).length;
 const canTech=(pl,k)=>!!TREE[k]&&!has(pl,k)&&(!tPre(k)||has(pl,tPre(k)));
 function learn(pl,k){pl.tk[k]=1;if(k=='D1'){pl.hq.mh+=1500;pl.hq.hp+=1500}}
@@ -242,7 +243,7 @@ function snd(k,x,y){if(!AC||muted||!G||G.mode=='demo')return;if(x!=null&&!inView
 function islandAt(x,y,pad){for(const I of G.is){const dx=x-I.x,dy=y-I.y,r=I.r+pad;if(dx*dx+dy*dy<r*r)return I}return null}
 const foe=(a,b)=>G.tm[a]!==G.tm[b];
 function cls(e){if(e.hq)return'hq';const d=UT[e.t].dom;return d=='land'?(e.boat?'boat':'land'):d}
-function cost(pl,t){let c=UT[t].c,e=pl.emp;if(has(pl,'S1')&&(t=='sub'||t=='ship'||t=='cruiser'||t=='jet'||t=='bomber'))c*=.85;if(has(pl,'E3')&&(t=='inf'||t=='rocket'))c*=.85;if(e=='steel'&&t=='tank')c*=.85;if(e=='sea'&&(t=='sub'||t=='ship'))c*=.85;if(e=='thunder'&&t=='jet')c*=.9;if(e=='flame'&&(t=='inf'||t=='rocket'))c*=.75;return Math.round(c)}
+function cost(pl,t){let c=UT[t].c,e=pl.emp;if(has(pl,'S1')&&(t=='sub'||t=='ship'||t=='cruiser'||t=='jet'||t=='bomber'))c*=.85;if(has(pl,'E3')&&(t=='inf'||t=='rocket'))c*=.85;if(e=='steel'&&t=='tank')c*=.85;if(e=='sea')c*=NAVAL(t)?.85:1.05;if(e=='thunder'&&t=='jet')c*=.9;if(e=='flame'&&(t=='inf'||t=='rocket'))c*=.75;return Math.round(c)}
 function btime(pl,t){let b=UT[t].bt;if(has(pl,'E3'))b/=1.25;if(pl.emp=='flame'&&(t=='inf'||t=='rocket'))b*=.7;return b}
 function rally(pl,t){const d=pl.dir,h=pl.hq;if(t=='sub'||t=='ship')return{x:pl.harbor.x+d.x*40,y:pl.harbor.y+d.y*40};const k=t=='jet'?60:95;return{x:h.x+d.x*k,y:h.y+d.y*k}}
 function midPt(pl){return{x:C-pl.dir.x*190,y:C-pl.dir.y*190}}
@@ -272,7 +273,7 @@ function newGame(o){
 
 function spawn(pl,t){const T=UT[t];let x,y;
  if(T.dom=='sea'||T.dom=='sub'){x=pl.harbor.x+rnd(-20,20);y=pl.harbor.y+rnd(-20,20)}else{const a=Math.random()*TAU;x=pl.hq.x+Math.cos(a)*50;y=pl.hq.y+Math.sin(a)*50}
- const mh=Math.round(T.hp*(pl.emp=='steel'&&(t=='tank'||t=='mega')?1.3:1)*(has(pl,'E2')&&t=='miner'?1.4:1)*(has(pl,'A3')&&t=='tank'?1.3:1)*(has(pl,'A8')&&t=='mega'?1.5:1));
+ const mh=Math.round(T.hp*(pl.emp=='sea'?(NAVAL(t)?1.1:.9):1)*(pl.emp=='steel'&&(t=='tank'||t=='mega')?1.3:1)*(has(pl,'E2')&&t=='miner'?1.4:1)*(has(pl,'A3')&&t=='tank'?1.3:1)*(has(pl,'A8')&&t=='mega'?1.5:1));
  const u={id:UID++,p:pl.i,t,x,y,hp:mh,mh,cd:Math.random(),ang:Math.atan2(pl.dir.y,pl.dir.x),tg:null,st:'go',carry:0,mt:0,slow:0,rt:Math.random()*.3,ox:rnd(-40,40),oy:rnd(-40,40),sd:0};
  u.goal=pl.human&&pl.ord[grp(t)]||rally(pl,t);G.units.push(u);pl.n++;return u}
 
@@ -317,7 +318,7 @@ function upMiner(u,pl,sp,dt){
  else{const h=pl.hq;if(Math.hypot(h.x-u.x,h.y-u.y)>40)move(u,h.x,h.y,sp,dt);else{const g=Math.round(u.carry*pl.mult);pl.gold+=g;if(pl.i===G.human){G.fx.push({k:'tx',x:h.x,y:h.y-50,t:0,d:1.2,s:'+'+g});snd('coin',h.x,h.y)}u.carry=0;u.st='go'}}}
 
 function shoot(u,t){const T=UT[u.t],pl=G.players[u.p];let dm=T.dmg*(has(pl,'A1')?1.12:1)*(has(pl,'A2')&&(u.t=='rocket'||u.t=='tank'||u.t=='mega'||u.t=='ship'||u.t=='cruiser')&&(t.hq||t.t=='tank'||t.t=='mega')?1.25:1)*(has(pl,'S2')&&(u.t=='sub'||u.t=='ship'||u.t=='cruiser')?1.25:1)*(has(pl,'S3')&&u.t=='jet'?1.2:1)*(has(pl,'S7')&&(u.t=='cruiser'||u.t=='bomber')?1.35:1)*(pl.rage>G.t?1.4:1);
- if(pl.emp=='sea'&&(u.t=='sub'||u.t=='ship'||u.t=='cruiser'))dm*=1.25;if(pl.emp=='thunder'&&(u.t=='jet'||u.t=='bomber'))dm*=1.2;
+ if(pl.emp=='sea')dm*=NAVAL(u.t)?1.1:.95;if(pl.emp=='thunder'&&(u.t=='jet'||u.t=='bomber'))dm*=1.2;
  if(!t.hq&&T.bonus&&T.bonus[t.t])dm*=T.bonus[t.t];
  hit(u.p,t,dm);
  if(has(pl,'S5')&&(u.t=='ship'||u.t=='cruiser'||u.t=='bomber')){let n=0;for(const e of G.units){if(n>=2)break;if(e===t||e.hp<=0||!foe(e.p,u.p))continue;if(Math.abs(e.x-t.x)<160&&Math.abs(e.y-t.y)<160&&T.hit.includes(cls(e))){hit(u.p,e,dm*.3);n++;if(G.fx.length<600)fx({k:'ln',x1:u.x,y1:u.y,x2:e.x,y2:e.y,t:0,d:.15,c:'#ffd36b',w:2})}}}
