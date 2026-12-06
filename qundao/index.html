@@ -181,7 +181,7 @@ const EMP={
  thunder:{n:'雷霆联邦',d:'战机更快更狠，便宜10%',fav:{jet:4}},
  flame:{n:'烈焰部落',d:'步兵、火箭兵便宜25%、造得快，血+20%、攻击+15%；专属技能「人海冲锋」：20 秒内步兵火箭兵攻击+50%（90 秒一次）',fav:{inf:4,rocket:3}},
  frost:{n:'冰霜帝国',d:'主城血+50%、炮台双倍，打中会冻慢敌人',fav:{rocket:2,tank:2}},
- mech:{n:'机械城邦',d:'科技只要八折；专属技能「科技改造」：30 秒内所有兵受伤减半（90 秒一次）',fav:{}}
+ mech:{n:'机械城邦',d:'科技只要八折；专属技能「科技改造」：20 秒内所有兵受伤减半（90 秒一次）',fav:{}}
 };const EK=Object.keys(EMP);
 const STY={
  rush:{n:'猛攻型',miners:4,at:500,keep:.15,tg:900,mix:{inf:3,rocket:2,tank:3,jet:2,sub:1,ship:1}},
@@ -404,7 +404,7 @@ function useSkill(pl,k,x,y){const S=SKILL[k];if(!S)return false;
  else if(k=='A5'||k=='FREE'){area(170,250,null,.5);for(let i=0;i<9;i++)fx({k:'bm',x:x+rnd(-140,140),y:y+rnd(-140,140),t:-i*.12,d:.6,r:55});say(pl.name+' 发动地毯轰炸！',1)}
  else if(k=='D4'){pl.inv=G.t+8;say(pl.name+' 开启紧急护盾！',1)}
  else if(k=='FLAME'){pl.horde=G.t+20;say(pl.name+' 发动人海冲锋！小兵攻击 +50%！',1)}
- else if(k=='MECH'){pl.half=G.t+30;say(pl.name+' 发动科技改造：30 秒受伤减半！',1)}
+ else if(k=='MECH'){pl.half=G.t+20;say(pl.name+' 发动科技改造：20 秒受伤减半！',1)}
  else if(k=='S4'){area(220,220,['sea','sub','boat']);for(let i=0;i<6;i++)fx({k:'bm',x:x+rnd(-170,170),y:y+rnd(-170,170),t:-i*.1,d:.6,r:45,ice:1});say(pl.name+' 发射声呐鱼雷！',1)}
  else if(k=='A7'){area(260,600,null,.6);fx({k:'bm',x,y,t:0,d:1.6,r:300,lava:1});fx({k:'bm',x,y,t:-.2,d:1.4,r:200});say(pl.name+' 发射了末日核弹！！',1)}
  else if(k=='S6'){for(const e of G.units){if(e.hp<=0||!foe(e.p,pl.i))continue;const c=cls(e);if(c=='sea'||c=='sub'||c=='boat')hit(pl.i,e,e.hp*.4/((G.players[e.p].tk&&has(G.players[e.p],'D1'))?.9:1))}fx({k:'bm',x:C,y:C,t:0,d:2,r:1500,ice:1});say(pl.name+' 召唤了大海啸！',1)}
@@ -679,7 +679,7 @@ function act(c){const p=me();if(!p)return;c.g={...sel};if(G.sel&&G.sel.size&&c.a
   if(c.a=='q'){if(UT[c.t].need&&!has(p,UT[c.t].need)){say('先在科技树里研究「'+TREE[UT[c.t].need][0]+'」');return}const cc=cost(p,c.t);if(p.gold<cc||p.n+p.q.length>=CAP){say(p.n+p.q.length>=CAP?'兵力满了（最多 60）':'金币不够！');return}p.gold-=cc;p.q.push(c.t)}
   if(c.a=='tech'){if(!canTech(p,c.k)||p.gold<pCost(p,c.k))return;p.gold-=pCost(p,c.k);p.tk[c.k]=1}
   if(c.a=='bd'){netEmit('cmd',{...c,tok:NET.tok});snd('click');return}
-  if(c.a=='sk'){if(c.k=='MECH')p.half=G.t+30;if(c.k=='FLAME')p.horde=G.t+20;if(c.k=='FREE')p.free=Math.max(0,(p.free||1)-1);else p.cdn[c.k]=SKILL[c.k][1]}
+  if(c.a=='sk'){if(c.k=='MECH')p.half=G.t+20;if(c.k=='FLAME')p.horde=G.t+20;if(c.k=='FREE')p.free=Math.max(0,(p.free||1)-1);else p.cdn[c.k]=SKILL[c.k][1]}
   netEmit('cmd',{...c,tok:NET.tok});snd(c.a=='tech'?'coin':'click');skillUI();return}
  const r=exec(p,c);
  if(c.a=='q'){if(r)snd('click');else if(UT[c.t].need&&!has(p,UT[c.t].need))say('先在科技树里研究「'+TREE[UT[c.t].need][0]+'」');else say(p.n+p.q.length>=CAP?'兵力满了（最多 60）':'金币不够！')}
