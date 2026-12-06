@@ -103,6 +103,8 @@ html,body{margin:0;height:100%;overflow:hidden;background:#24402a;color:#fff;fon
     </div>
     <h3 class="lb">3. 地图大小</h3>
     <div class="row" id="sizes"></div>
+    <h3 class="lb">开局金币</h3>
+    <div class="row" id="sgs"></div>
     <h3 class="lb">地图样子</h3>
     <div class="row" id="maps"></div>
     <h3 class="lb">4. 选难度（地狱以上电脑超强）</h3>
@@ -249,7 +251,9 @@ const priceT=(k,i)=>isGold(k)?costT(k,i)+' 金':'★'+costT(k,i);
 const MAG=[{k:'bolt',n:'闪电',cd:12,need:1,r:90},{k:'heal',n:'治疗光',cd:20,need:2,r:180},{k:'met',n:'流星雨',cd:35,need:3,r:130}];
 const DIFF={easy:{n:'简单',g:.45,t:1.45,w:80,f:200,cap:14},normal:{n:'普通',g:.55,t:1,w:60,f:130,cap:20},hard:{n:'困难',g:.9,t:.72,w:45,f:80,cap:28},hell:{n:'地狱',g:1.3,t:.6,w:40,f:75,cap:34,hp:1.2,sg:2},hell2:{n:'超地狱',g:1.8,t:.5,w:32,f:60,cap:42,hp:1.4,sg:3},hell3:{n:'超超地狱',g:2.6,t:.4,w:25,f:45,cap:50,hp:1.7,sg:4},hell5:{n:'超超超超超级地狱',g:4,t:.3,w:20,f:35,cap:60,hp:2.3,sg:6}};
 const MAPS={grass:{n:'草原',g:'#6cb85a',g2:'#62ad51',tr:'#3e8a3a'},snow:{n:'雪原',g:'#e6eef2',g2:'#d8e3ea',tr:'#2f6b4f'},desert:{n:'沙漠',g:'#e3c48a',g2:'#d8b87c',tr:'#5f8f3a'},volcano:{n:'火山',g:'#6b5a52',g2:'#61514a',tr:'#3b3b2a',lava:1},bay:{n:'海湾',g:'#6cb85a',g2:'#62ad51',tr:'#3e8a3a',sea:1,ter:1},world:{n:'全球地图（有桥）',g:'#7cbf5e',g2:'#71b454',tr:'#3e8a3a',sea:1,ter:1},ocean:{n:'全海地图',g:'#d9c58c',g2:'#cfba80',tr:'#4f8f3a',sea:1,ter:1}};
-let mapK='grass';
+let mapK='grass',sgK='normal';
+const SG={normal:{n:'普通（150）',g:150},rich:{n:'一千万',g:10000000}};
+const fmtG=g=>g>=100000?Math.floor(g/10000)+'万':String(Math.floor(g));
 const SEA=.16,CS=40;
 let TER=null,GW=1,GH=1;
 const DIRS=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]];
@@ -324,7 +328,7 @@ function soloCfg(){
   if(coop)pl.push({team:0,c:ally,human:0});
   pl.push({team:1,c:rest[0],human:0});
   if(coop)pl.push({team:1,c:rest[1],human:0});
-  return{players:pl,msize,diff,map:mapK,seed:(Math.random()*1e9)|0};
+  return{players:pl,msize,diff,map:mapK,sg:sgK,seed:(Math.random()*1e9)|0};
 }
 function newGame(cfg){
   rnd=mulberry(cfg.seed);
@@ -332,7 +336,7 @@ function newGame(cfg){
   MW=SIZE[msize].w;MH=SIZE[msize].h;
   P=cfg.players.map((q,i)=>mkP(q.team,CK.includes(q.c)?q.c:'lion',q.human?1:0,[0,1,2,3].includes(q.ci)?q.ci:i));
   G={t:0,u:[],b:[],m:[],p:[],fx:[],txt:[],deco:[],mines:[],over:0,msg:'',ma:0,loser:-1};
-  P.forEach(p=>{if(!p.human&&p.team)p.gold*=DIFF[diff].sg||1;});
+  P.forEach(p=>{if(!p.human&&p.team)p.gold*=DIFF[diff].sg||1;if(p.human)p.gold=(SG[cfg.sg]||SG.normal).g;});
   sel=[];pend=null;LFX=[];
   P.forEach(firstWave);
   if(mapK==='ocean')P.forEach(p=>{p.tp=[['navy',20],['navy',150],['air',200],['navy',300]].concat(AITECH.filter(a=>a[0]!=='navy')).sort((a,b)=>a[1]-b[1]);p.bp=[['dock',8],['dock',120]].concat(AIBUILD.filter(a=>a[0]!=='dock')).sort((a,b)=>a[1]-b[1]);});
@@ -988,7 +992,7 @@ function drawHud(){
   ctx.fillStyle='rgba(0,0,0,.45)';rr(6,6,196,52,10);
   ctx.fillStyle=COLS[me.ci][0];rr(6,6,6,52,3);
   ctx.fillStyle='#fff';ctx.textAlign='left';ctx.font='17px "ZCOOL KuaiLe",sans-serif';
-  ctx.fillText(`金币 ${Math.floor(me.gold)}   ★ ${me.star}`,14,27);
+  ctx.fillText(`金币 ${fmtG(me.gold)}   ★ ${me.star}`,14,27);
   const mm=Math.floor(G.t/60),ss=String(Math.floor(G.t%60)).padStart(2,'0');
   ctx.font='14px "ZCOOL KuaiLe",sans-serif';
   ctx.fillText(`兵 ${count(ME)}/${cap(me)}  金矿 ${G.m.filter(m=>m.owner===ME).length}  ${mm}:${ss}`+(NET?'  联网':''),14,48);
@@ -1276,7 +1280,7 @@ function hostStart(){
   if(NET.lob==='duel')pl=[{team:0,c:myC,human:1,peer:me.peer},{team:1,c:cc(others[0]),human:1,peer:others[0].peer,ci:2}];
   else if(NET.lob==='coop'){const used=[myC,cc(others[0])],rest=CK.filter(k=>!used.includes(k)).sort(()=>Math.random()-.5);pl=[{team:0,c:myC,human:1,peer:me.peer},{team:0,c:cc(others[0]),human:1,peer:others[0].peer},{team:1,c:rest[0],human:0},{team:1,c:rest[1],human:0}];}
   else pl=[{team:0,c:myC,human:1,peer:me.peer},{team:0,c:cc(others[0]),human:1,peer:others[0].peer},{team:1,c:cc(others[1]),human:1,peer:others[1].peer},{team:1,c:cc(others[2]),human:1,peer:others[2].peer}];
-  const cfg={players:pl,msize,diff,map:mapK,seed:(Math.random()*1e9)|0};
+  const cfg={players:pl,msize,diff,map:mapK,sg:sgK,seed:(Math.random()*1e9)|0};
   NET.cfg=cfg;NET.slotOf=new Map();pl.forEach((q,i)=>{if(q.peer&&i>0)NET.slotOf.set(q.peer,i);});
   ME=0;tab='u';newGame(cfg);
   NET.room.emit('start',cfg).catch(()=>{});setTimeout(()=>NET&&NET.cfg===cfg&&NET.room.emit('start',cfg).catch(()=>{}),1200);
@@ -1314,6 +1318,7 @@ function renderStart(){
   $('allyc').querySelectorAll('.cty').forEach(b=>{if(b.dataset.c===myC)b.disabled=true;b.onclick=()=>{allyC=b.dataset.c;renderStart();}});
   opts('sizes',SIZE,msize,v=>msize=v);
   opts('maps',MAPS,mapK,v=>mapK=v);
+  opts('sgs',SG,sgK,v=>sgK=v);
   opts('diffs',DIFF,diff,v=>diff=v);
 }
 $('tclose').onclick=()=>{$('techov').hidden=true;if(!NET)paused=false;};
