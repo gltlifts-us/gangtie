@@ -36,7 +36,7 @@ jobs:
           git config --global --add safe.directory '*'
           source "$IDF_PATH/export.sh"
           cd xiaozhi
-          python scripts/build.py bread-compact-wifi-s3cam --name hw679-s3cam-oled
+          python scripts/build.py bread-compact-wifi-s3cam --name hw679-s3cam-oled --language zh-CN --wake-word nihaoxiaozhi
           ls -la build/merged-binary.bin
           mkdir -p ../out && cp build/merged-binary.bin ../out/hw679-s3cam-oled.bin
 
