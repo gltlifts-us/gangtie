@@ -176,7 +176,7 @@ const cv=$('#cv'),ctx=cv.getContext('2d'),mini=$('#mini'),mx=mini.getContext('2d
 let UID=1,tipT=0,DPR=1,VW=0,VH=0,G=null,autoCam=true,muted=false,AC=null,lastShot=0,hudT=0,dlgFns=[];
 const COLORS=['#ef4136','#2f86f6','#ffc43d','#3cc463','#b05cf0','#ff8a1e','#22d3d3','#ff5fae','#4a4f5c'];
 const EMP={
- steel:{n:'钢铁帝国',d:'坦克血多30%、便宜15%，全军稍慢',fav:{tank:4}},
+ steel:{n:'钢铁帝国',d:'坦克和巨无霸血+10%、攻击+10%、便宜15%；其他兵贵5%、血-10%、攻击-5%',fav:{tank:4}},
  sea:{n:'深海王国',d:'海军（潜艇、战舰、巡洋舰）血+10%、攻击+10%、便宜15%；其他兵贵5%、血-10%、攻击-5%',fav:{sub:3,ship:3}},
  thunder:{n:'雷霆联邦',d:'战机更快更狠，便宜10%',fav:{jet:4}},
  flame:{n:'烈焰部落',d:'步兵、火箭兵便宜25%、造得快，血+20%、攻击+15%；专属技能「人海冲锋」：20 秒内步兵火箭兵攻击+50%（90 秒一次）',fav:{inf:4,rocket:3}},
@@ -213,13 +213,14 @@ const TREE={
  D2:['激光炮台','主城炮台射得快 40%、远 20%，打中减速',350,'D1'],D3:['战地维修','不挨打的兵每秒回血，主城也慢慢回血',400,'D1'],
  S2:['深海武装','潜艇战舰伤害 +25%，解锁导弹巡洋舰',450,'S1'],S3:['制空权','战机快 20%、伤害 +20%，解锁轰炸机',450,'S1'],
  E4:['黄金熔炉','交矿有 20% 机会双倍金币',550,'E2'],E5:['征兵令','技能：主城马上出 4 步兵 + 2 火箭兵（90 秒一次）',600,'E3'],
- A4:['嗜血狂热','消灭敌人后 4 秒内打得快、跑得快 30%',600,'A2'],A5:['地毯轰炸','技能：点地图轰炸一大片（100 秒一次）',700,'A2'],A6:['反应装甲','坦克和巨无霸受伤 -25%',650,'A3'],
+ A4:['嗜血狂热','消灭敌人后 4 秒内打得快、跑得快 30%',600,'A2'],A5:['地毯轰炸','技能：点地图轰炸一大片，炸不到天上的飞机（100 秒一次）',700,'A2'],A6:['反应装甲','坦克和巨无霸受伤 -25%',650,'A3'],
  D4:['紧急护盾','技能：主城和附近的兵 8 秒无敌（90 秒一次）',650,'D2'],D5:['医疗无人机','自己的兵倒下时，附近队友回 10% 血',600,'D3'],
  S4:['声呐鱼雷','技能：点一片海，炸所有敌方船和小船（75 秒一次）',600,'S2'],S5:['蜂群导弹','战舰、巡洋舰、轰炸机每次多打旁边 2 个敌人',650,'S3'],
- E6:['无限印钞机','每个矿兵每秒额外送 1.5 金币',950,'E4'],A7:['末日核弹','技能：点哪炸哪，主城也掉血（150 秒一次）',1100,'A5'],A8:['机甲泰坦','巨无霸血 +50%，炮弹炸得更大',1000,'A6'],
+ E6:['无限印钞机','每个矿兵每秒额外送 1.5 金币',950,'E4'],A7:['末日核弹','技能：点哪炸哪，主城也掉血，炸不到飞机（150 秒一次）',1100,'A5'],A8:['机甲泰坦','巨无霸血 +50%，炮弹炸得更大',1000,'A6'],
  D6:['绝对零度','主城每 15 秒放冰环，冻住附近敌人 2.5 秒',950,'D4'],S6:['海啸','技能：海上所有敌人掉 40% 血（120 秒一次）',1000,'S4'],S7:['航母舰队','巡洋舰和轰炸机攻击 +35%，战机倒下 15 秒后复活',1050,'S5']};
 const TK=Object.keys(TREE),tCost=k=>TREE[k][2],tPre=k=>TREE[k][3];
 const pCost=(pl,k)=>Math.round(tCost(k)*(pl&&pl.emp=='mech'?.8:1));
+const ARMOR=t=>t=='tank'||t=='mega';
 const NAVAL=t=>t=='sub'||t=='ship'||t=='cruiser';
 const has=(pl,k)=>!!(pl&&pl.tk&&pl.tk[k]),tCount=pl=>Object.keys(pl.tk||{}).length;
 const canTech=(pl,k)=>!!TREE[k]&&!has(pl,k)&&(!tPre(k)||has(pl,tPre(k)));
@@ -251,7 +252,7 @@ function snd(k,x,y){if(!AC||muted||!G||G.mode=='demo')return;if(x!=null&&!inView
 function islandAt(x,y,pad){for(const I of G.is){const dx=x-I.x,dy=y-I.y,r=I.r+pad;if(dx*dx+dy*dy<r*r)return I}return null}
 const foe=(a,b)=>G.tm[a]!==G.tm[b];
 function cls(e){if(e.hq)return'hq';const d=UT[e.t].dom;return d=='land'?(e.boat?'boat':'land'):d}
-function cost(pl,t){let c=UT[t].c,e=pl.emp;if(UT[t].tower)return c;if(has(pl,'S1')&&(t=='sub'||t=='ship'||t=='cruiser'||t=='jet'||t=='bomber'))c*=.85;if(has(pl,'E3')&&(t=='inf'||t=='rocket'))c*=.85;if(e=='steel'&&t=='tank')c*=.85;if(e=='sea')c*=NAVAL(t)?.85:1.05;if(e=='thunder'&&t=='jet')c*=.9;if(e=='flame'&&(t=='inf'||t=='rocket'))c*=.75;return Math.round(c)}
+function cost(pl,t){let c=UT[t].c,e=pl.emp;if(UT[t].tower)return c;if(has(pl,'S1')&&(t=='sub'||t=='ship'||t=='cruiser'||t=='jet'||t=='bomber'))c*=.85;if(has(pl,'E3')&&(t=='inf'||t=='rocket'))c*=.85;if(e=='steel')c*=ARMOR(t)?.85:1.05;if(e=='sea')c*=NAVAL(t)?.85:1.05;if(e=='thunder'&&t=='jet')c*=.9;if(e=='flame'&&(t=='inf'||t=='rocket'))c*=.75;return Math.round(c)}
 function btime(pl,t){let b=UT[t].bt;if(has(pl,'E3'))b/=1.25;if(pl.emp=='flame'&&(t=='inf'||t=='rocket'))b*=.7;return b}
 function rally(pl,t){const d=pl.dir,h=pl.hq;if(grp(t)=='sea')return{x:pl.harbor.x+d.x*40,y:pl.harbor.y+d.y*40};const k=grp(t)=='air'?60:95;return{x:h.x+d.x*k,y:h.y+d.y*k}}
 function midPt(pl){return{x:C-pl.dir.x*190,y:C-pl.dir.y*190}}
@@ -281,7 +282,7 @@ function newGame(o){
 
 function spawn(pl,t){const T=UT[t];let x,y;
  if(T.dom=='sea'||T.dom=='sub'){x=pl.harbor.x+rnd(-20,20);y=pl.harbor.y+rnd(-20,20)}else{const a=Math.random()*TAU;x=pl.hq.x+Math.cos(a)*50;y=pl.hq.y+Math.sin(a)*50}
- const mh=Math.round(T.hp*(pl.emp=='flame'&&SMALL(t)?1.2:1)*(pl.emp=='sea'?(NAVAL(t)?1.1:.9):1)*(pl.emp=='steel'&&(t=='tank'||t=='mega')?1.3:1)*(has(pl,'E2')&&t=='miner'?1.4:1)*(has(pl,'A3')&&t=='tank'?1.3:1)*(has(pl,'A8')&&t=='mega'?1.5:1));
+ const mh=Math.round(T.hp*(pl.emp=='flame'&&SMALL(t)?1.2:1)*(pl.emp=='sea'?(NAVAL(t)?1.1:.9):1)*(pl.emp=='steel'?(ARMOR(t)?1.1:.9):1)*(has(pl,'E2')&&t=='miner'?1.4:1)*(has(pl,'A3')&&t=='tank'?1.3:1)*(has(pl,'A8')&&t=='mega'?1.5:1));
  const u={id:UID++,p:pl.i,t,x,y,hp:mh,mh,cd:Math.random(),ang:Math.atan2(pl.dir.y,pl.dir.x),tg:null,st:'go',carry:0,mt:0,slow:0,rt:Math.random()*.3,ox:rnd(-40,40),oy:rnd(-40,40),sd:0};
  u.goal=pl.human&&pl.ord[grp(t)]||rally(pl,t);G.units.push(u);pl.n++;return u}
 
@@ -311,7 +312,7 @@ function findTarget(u,R){const H=UT[u.t].hit;let best=null,bd=R;
 function upUnit(u,dt){const T=UT[u.t],pl=G.players[u.p];
  if(T.dom=='land')u.boat=!islandAt(u.x,u.y,0);
  if(u.slow>0)u.slow-=dt;
- const sp=T.sp*1.15*(pl.emp=='steel'?.95:1)*(pl.emp=='thunder'&&u.t=='jet'?1.2:1)*(has(pl,'S3')&&u.t=='jet'?1.2:1)*(has(pl,'A3')&&u.t=='tank'?1.15:1)*(has(pl,'E1')&&u.t=='miner'?1.15:1)*(u.boat?(has(pl,'A1')?.91:.7):1)*(u.slow>0?.6:1)*(u.fz>G.t?1.3:1)*(pl.rage>G.t?1.2:1)*(u.frz>G.t?0:1);
+ const sp=T.sp*1.15*(pl.emp=='thunder'&&u.t=='jet'?1.2:1)*(has(pl,'S3')&&u.t=='jet'?1.2:1)*(has(pl,'A3')&&u.t=='tank'?1.15:1)*(has(pl,'E1')&&u.t=='miner'?1.15:1)*(u.boat?(has(pl,'A1')?.91:.7):1)*(u.slow>0?.6:1)*(u.fz>G.t?1.3:1)*(pl.rage>G.t?1.2:1)*(u.frz>G.t?0:1);
  if(u.t=='miner'){upMiner(u,pl,sp,dt);return}
  if(u.frz>G.t)return;u.cd-=dt*(u.fz>G.t?1.3:1);u.rt-=dt;
  if(u.force&&u.goal){const gx=u.goal.x+u.ox,gy=u.goal.y+u.oy;if(Math.hypot(gx-u.x,gy-u.y)>(u.fr||40)){u.tg=null;move(u,gx,gy,sp,dt);return}u.force=0}
@@ -330,7 +331,7 @@ function upMiner(u,pl,sp,dt){
  else{const h=pl.hq;if(Math.hypot(h.x-u.x,h.y-u.y)>40)move(u,h.x,h.y,sp,dt);else{const g=Math.round(u.carry*pl.mult);pl.gold+=g;if(pl.i===G.human){G.fx.push({k:'tx',x:h.x,y:h.y-50,t:0,d:1.2,s:'+'+g});snd('coin',h.x,h.y)}u.carry=0;u.st='go'}}}
 
 function shoot(u,t){const T=UT[u.t],pl=G.players[u.p];let dm=T.dmg*(has(pl,'A1')?1.12:1)*(has(pl,'A2')&&(u.t=='rocket'||u.t=='tank'||u.t=='mega'||u.t=='ship'||u.t=='cruiser')&&(t.hq||t.t=='tank'||t.t=='mega')?1.25:1)*(has(pl,'S2')&&(u.t=='sub'||u.t=='ship'||u.t=='cruiser')?1.25:1)*(has(pl,'S3')&&u.t=='jet'?1.2:1)*(has(pl,'S7')&&(u.t=='cruiser'||u.t=='bomber')?1.35:1)*(pl.rage>G.t?1.4:1);
- if(pl.emp=='sea')dm*=NAVAL(u.t)?1.1:.95;if(pl.emp=='flame'&&SMALL(u.t))dm*=(pl.horde>G.t?1.5:1)*1.15;if(pl.emp=='thunder'&&(u.t=='jet'||u.t=='bomber'))dm*=1.2;
+ if(pl.emp=='sea')dm*=NAVAL(u.t)?1.1:.95;if(pl.emp=='steel')dm*=ARMOR(u.t)?1.1:.95;if(pl.emp=='flame'&&SMALL(u.t))dm*=(pl.horde>G.t?1.5:1)*1.15;if(pl.emp=='thunder'&&(u.t=='jet'||u.t=='bomber'))dm*=1.2;
  if(!t.hq&&T.bonus&&T.bonus[t.t])dm*=T.bonus[t.t];
  hit(u.p,t,dm);
  if(has(pl,'S5')&&(u.t=='ship'||u.t=='cruiser'||u.t=='bomber')){let n=0;for(const e of G.units){if(n>=2)break;if(e===t||e.hp<=0||!foe(e.p,u.p))continue;if(Math.abs(e.x-t.x)<160&&Math.abs(e.y-t.y)<160&&T.hit.includes(cls(e))){hit(u.p,e,dm*.3);n++;if(G.fx.length<600)fx({k:'ln',x1:u.x,y1:u.y,x2:e.x,y2:e.y,t:0,d:.15,c:'#ffd36b',w:2})}}}
@@ -397,7 +398,7 @@ function boxTick(dt){
 function useSkill(pl,k,x,y){const S=SKILL[k];if(!S)return false;
  if(k=='FREE'){if(!(pl.free>0))return false;pl.free--}else{if(!skOK(pl,k)||(pl.cdn[k]||0)>0)return false;pl.cdn[k]=S[1]}
  if(S[2]&&(!isFinite(x)||!isFinite(y)))return false;
- const area=(r,dm,cls2,hqm)=>{for(const e of G.units){if(e.hp<=0||!foe(e.p,pl.i))continue;if(cls2&&!cls2.includes(cls(e)))continue;if(Math.hypot(e.x-x,e.y-y)<r)hit(pl.i,e,dm)}
+ const area=(r,dm,cls2,hqm)=>{for(const e of G.units){if(e.hp<=0||!foe(e.p,pl.i))continue;if(cls2&&!cls2.includes(cls(e)))continue;if(cls(e)=='air')continue;if(Math.hypot(e.x-x,e.y-y)<r)hit(pl.i,e,dm)}
   if(hqm)for(const q of G.players)if(q.alive&&!q.ghost&&foe(q.i,pl.i)&&Math.hypot(q.hq.x-x,q.hq.y-y)<r+q.hq.r)hit(pl.i,q.hq,dm*hqm)};
  if(k=='E5'){for(let i=0;i<6;i++)if(pl.n<CAP+6){const u=spawn(pl,i<4?'inf':'rocket');u.goal=pl.ord.land||rally(pl,u.t)}say(pl.name+' 发出征兵令！',1)}
  else if(k=='A5'||k=='FREE'){area(170,250,null,.5);for(let i=0;i<9;i++)fx({k:'bm',x:x+rnd(-140,140),y:y+rnd(-140,140),t:-i*.12,d:.6,r:55});say(pl.name+' 发动地毯轰炸！',1)}
