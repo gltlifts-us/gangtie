@@ -213,11 +213,11 @@ const TREE={
  D2:['激光炮台','主城炮台射得快 40%、远 20%，打中减速',350,'D1'],D3:['战地维修','不挨打的兵每秒回血，主城也慢慢回血',400,'D1'],
  S2:['深海武装','潜艇战舰伤害 +25%，解锁导弹巡洋舰',450,'S1'],S3:['制空权','战机快 20%、伤害 +20%，解锁轰炸机',450,'S1'],
  E4:['黄金熔炉','交矿有 20% 机会双倍金币',550,'E2'],E5:['征兵令','技能：主城马上出 4 步兵 + 2 火箭兵（90 秒一次）',600,'E3'],
- A4:['嗜血狂热','消灭敌人后 4 秒内打得快、跑得快 30%',600,'A2'],A5:['地毯轰炸','技能：点地图轰炸一大片，炸不到天上的飞机（100 秒一次）',700,'A2'],A6:['反应装甲','坦克和巨无霸受伤 -25%',650,'A3'],
+ A4:['嗜血狂热','消灭敌人后 4 秒内打得快、跑得快 30%',600,'A2'],A5:['地毯轰炸','技能：点地图轰炸一大片，炸不到飞机和水下潜艇（100 秒一次）',700,'A2'],A6:['反应装甲','坦克和巨无霸受伤 -25%',650,'A3'],
  D4:['紧急护盾','技能：主城和附近的兵 8 秒无敌（90 秒一次）',650,'D2'],D5:['医疗无人机','自己的兵倒下时，附近队友回 10% 血',600,'D3'],
- S4:['声呐鱼雷','技能：点一片海，炸所有敌方船和小船（75 秒一次）',600,'S2'],S5:['蜂群导弹','战舰、巡洋舰、轰炸机每次多打旁边 2 个敌人',650,'S3'],
- E6:['无限印钞机','每个矿兵每秒额外送 1.5 金币',950,'E4'],A7:['末日核弹','技能：点哪炸哪，主城也掉血，炸不到飞机（150 秒一次）',1100,'A5'],A8:['机甲泰坦','巨无霸血 +50%，炮弹炸得更大',1000,'A6'],
- D6:['绝对零度','主城每 15 秒放冰环，冻住附近敌人 2.5 秒',950,'D4'],S6:['海啸','技能：海上所有敌人掉 40% 血（120 秒一次）',1000,'S4'],S7:['航母舰队','巡洋舰和轰炸机攻击 +35%，战机倒下 15 秒后复活',1050,'S5']};
+ S4:['声呐鱼雷','技能：点一片海，炸敌方船和小船，对潜艇伤害减半（75 秒一次）',600,'S2'],S5:['蜂群导弹','战舰、巡洋舰、轰炸机每次多打旁边 2 个敌人',650,'S3'],
+ E6:['无限印钞机','每个矿兵每秒额外送 1.5 金币',950,'E4'],A7:['末日核弹','技能：点哪炸哪，主城也掉血，炸不到飞机和潜艇（150 秒一次）',1100,'A5'],A8:['机甲泰坦','巨无霸血 +50%，炮弹炸得更大',1000,'A6'],
+ D6:['绝对零度','主城每 15 秒放冰环，冻住附近敌人 2.5 秒',950,'D4'],S6:['海啸','技能：海面上所有敌船掉 40% 血，潜艇在水下不受影响（120 秒一次）',1000,'S4'],S7:['航母舰队','巡洋舰和轰炸机攻击 +35%，战机倒下 15 秒后复活',1050,'S5']};
 const TK=Object.keys(TREE),tCost=k=>TREE[k][2],tPre=k=>TREE[k][3];
 const pCost=(pl,k)=>Math.round(tCost(k)*(pl&&pl.emp=='mech'?.8:1));
 const ARMOR=t=>t=='tank'||t=='mega';
@@ -398,7 +398,7 @@ function boxTick(dt){
 function useSkill(pl,k,x,y){const S=SKILL[k];if(!S)return false;
  if(k=='FREE'){if(!(pl.free>0))return false;pl.free--}else{if(!skOK(pl,k)||(pl.cdn[k]||0)>0)return false;pl.cdn[k]=S[1]}
  if(S[2]&&(!isFinite(x)||!isFinite(y)))return false;
- const area=(r,dm,cls2,hqm)=>{for(const e of G.units){if(e.hp<=0||!foe(e.p,pl.i))continue;if(cls2&&!cls2.includes(cls(e)))continue;if(cls(e)=='air')continue;if(Math.hypot(e.x-x,e.y-y)<r)hit(pl.i,e,dm)}
+ const area=(r,dm,cls2,hqm)=>{for(const e of G.units){if(e.hp<=0||!foe(e.p,pl.i))continue;if(cls2&&!cls2.includes(cls(e)))continue;const ce=cls(e);if(ce=='air')continue;if(ce=='sub'&&!(cls2&&cls2.includes('sub')))continue;if(Math.hypot(e.x-x,e.y-y)<r)hit(pl.i,e,ce=='sub'?dm*.5:dm)}
   if(hqm)for(const q of G.players)if(q.alive&&!q.ghost&&foe(q.i,pl.i)&&Math.hypot(q.hq.x-x,q.hq.y-y)<r+q.hq.r)hit(pl.i,q.hq,dm*hqm)};
  if(k=='E5'){for(let i=0;i<6;i++)if(pl.n<CAP+6){const u=spawn(pl,i<4?'inf':'rocket');u.goal=pl.ord.land||rally(pl,u.t)}say(pl.name+' 发出征兵令！',1)}
  else if(k=='A5'||k=='FREE'){area(170,250,null,.5);for(let i=0;i<9;i++)fx({k:'bm',x:x+rnd(-140,140),y:y+rnd(-140,140),t:-i*.12,d:.6,r:55});say(pl.name+' 发动地毯轰炸！',1)}
@@ -407,7 +407,7 @@ function useSkill(pl,k,x,y){const S=SKILL[k];if(!S)return false;
  else if(k=='MECH'){pl.half=G.t+20;say(pl.name+' 发动科技改造：20 秒受伤减半！',1)}
  else if(k=='S4'){area(220,220,['sea','sub','boat']);for(let i=0;i<6;i++)fx({k:'bm',x:x+rnd(-170,170),y:y+rnd(-170,170),t:-i*.1,d:.6,r:45,ice:1});say(pl.name+' 发射声呐鱼雷！',1)}
  else if(k=='A7'){area(260,600,null,.6);fx({k:'bm',x,y,t:0,d:1.6,r:300,lava:1});fx({k:'bm',x,y,t:-.2,d:1.4,r:200});say(pl.name+' 发射了末日核弹！！',1)}
- else if(k=='S6'){for(const e of G.units){if(e.hp<=0||!foe(e.p,pl.i))continue;const c=cls(e);if(c=='sea'||c=='sub'||c=='boat')hit(pl.i,e,e.hp*.4/((G.players[e.p].tk&&has(G.players[e.p],'D1'))?.9:1))}fx({k:'bm',x:C,y:C,t:0,d:2,r:1500,ice:1});say(pl.name+' 召唤了大海啸！',1)}
+ else if(k=='S6'){for(const e of G.units){if(e.hp<=0||!foe(e.p,pl.i))continue;const c=cls(e);if(c=='sea'||c=='boat')hit(pl.i,e,e.hp*.4/((G.players[e.p].tk&&has(G.players[e.p],'D1'))?.9:1))}fx({k:'bm',x:C,y:C,t:0,d:2,r:1500,ice:1});say(pl.name+' 召唤了大海啸！',1)}
  snd('big');return true}
 function aiSkill(pl){const ready=k=>skOK(pl,k)&&!((pl.cdn[k]||0)>0);
  if(ready('FLAME')){let n=0;for(const u of G.units)if(u.p===pl.i&&u.tg&&SMALL(u.t))n++;if(n>=5)useSkill(pl,'FLAME')}
@@ -415,11 +415,11 @@ function aiSkill(pl){const ready=k=>skOK(pl,k)&&!((pl.cdn[k]||0)>0);
  const thr=G.units.some(e=>foe(e.p,pl.i)&&e.t!='miner'&&dist(e,pl.hq)<480);
  if(ready('E5')&&(thr||pl.n<CAP-10))useSkill(pl,'E5');
  if(ready('D4')&&thr&&pl.hq.hp<pl.hq.mh*.75)useSkill(pl,'D4');
- if(ready('S6')){let n=0;for(const e of G.units)if(foe(e.p,pl.i)){const c=cls(e);if(c=='sea'||c=='sub'||c=='boat')n++}if(n>=8)useSkill(pl,'S6')}
- for(const k of['A7','A5','S4','FREE']){if(k=='FREE'?!(pl.free>0):!ready(k))continue;const sea=k=='S4';let best=null,bn=k=='A7'?6:4;
-  for(let i=0;i<14;i++){const e=G.units[Math.floor(Math.random()*G.units.length)];if(!e||!foe(e.p,pl.i)||e.t=='miner')continue;if(sea&&!['sea','sub','boat'].includes(cls(e)))continue;
+ if(ready('S6')){let n=0;for(const e of G.units)if(foe(e.p,pl.i)){const c=cls(e);if(c=='sea'||c=='boat')n++}if(n>=8)useSkill(pl,'S6')}
+ for(const k of['A7','A5','S4','FREE']){if(k=='FREE'?!(pl.free>0):!ready(k))continue;const sea=k=='S4';let best=null,bn=k=='A7'?7:5;G.blk=G.blk||{};
+  for(let i=0;i<14;i++){const e=G.units[Math.floor(Math.random()*G.units.length)];if(!e||!foe(e.p,pl.i)||e.t=='miner'||(G.blk[e.p]||0)>G.t)continue;if(sea&&!['sea','sub','boat'].includes(cls(e)))continue;
    let n=0;for(const f of G.units)if(foe(f.p,pl.i)&&Math.abs(f.x-e.x)<170&&Math.abs(f.y-e.y)<170)n++;if(n>bn){bn=n;best=e}}
-  if(best){useSkill(pl,k,best.x,best.y);break}}}
+  if(best){useSkill(pl,k,best.x,best.y);G.blk[best.p]=G.t+40;break}}}
 
 /* ---------- 电脑 AI ---------- */
 function ai(pl){const S=STY[pl.sty],h=pl.hq;
@@ -436,7 +436,8 @@ function ai(pl){const S=STY[pl.sty],h=pl.hq;
  else for(const u of army){if(u.role=='home')u.goal=rally(pl,u.t);else if(u.role=='mid')u.goal=midPt(pl)}
  const power=army.reduce((s,u)=>s+UT[u.t].c,0);
  if(!threat&&power>=S.at*Math.max(.45,1-G.t/700)&&G.t-pl.lastAtk>20){const foes=G.players.filter(p=>p.alive&&!p.ghost&&foe(p.i,pl.i));if(foes.length){
-  const tgt=pl.sty=='rush'?foes.sort((a,b)=>(a.hq.hp+a.n*60)-(b.hq.hp+b.n*60))[0]:foes.sort((a,b)=>dist(a.hq,h)-dist(b.hq,h))[0];
+  const piled=q=>G.players.filter(o=>o!==pl&&o.alive&&!o.human&&o.tgtP===q.i&&G.t-o.lastAtk<90).length;
+  const tgt=pl.sty=='rush'?foes.sort((a,b)=>(a.hq.hp+a.n*60+piled(a)*1500)-(b.hq.hp+b.n*60+piled(b)*1500))[0]:foes.sort((a,b)=>dist(a.hq,h)+piled(a)*700-dist(b.hq,h)-piled(b)*700)[0];pl.tgtP=tgt.i;
   pl.lastAtk=G.t;let keep=Math.round(army.length*S.keep);army.sort((a,b)=>(b.role=='home')-(a.role=='home'));
   for(const u of army){if(keep>0&&u.role!='atk'){keep--;u.role='home';continue}u.role='atk';u.tp=tgt.i;u.goal={x:tgt.hq.x,y:tgt.hq.y}}}}
  if(G.box){const b=G.box;army.filter(u=>u.role!='home').sort((a,c)=>dist(a,b)-dist(c,b)).slice(0,3).forEach(u=>{if(dist(u,b)<1100){u.goal={x:b.x,y:b.y};u.ox=u.oy=0}})}}
