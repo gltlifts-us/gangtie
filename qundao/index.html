@@ -66,6 +66,8 @@ select{background:#0e3354;border:1px solid var(--line);border-radius:10px;paddin
 #side{position:absolute;right:calc(var(--sr) + 8px);top:calc(var(--st) + 136px);display:flex;flex-direction:column;gap:6px;width:124px}
 #side .hb{width:100%}
 #side .gr{display:flex;gap:4px}#side .gr .hb{min-width:0;padding:4px 0}
+#buildP{position:absolute;right:calc(var(--sr) + var(--rw));top:calc(var(--st) + 120px);background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:8px;display:flex;flex-direction:column;gap:6px;width:230px}
+#buildP button{text-align:left;background:rgba(255,255,255,.08);border:1px solid var(--line);border-radius:10px;padding:6px 10px;min-height:44px;font-size:14px}#buildP small{display:block;color:var(--mut);font-size:12px}#buildP b{color:var(--gold)}
 #skills{position:absolute;left:calc(var(--sl) + 8px);bottom:calc(var(--sb) + 74px);display:flex;gap:6px;flex-wrap:wrap;max-width:60vw}
 #skills button{position:relative;width:54px;height:54px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ff9a4a,#b3261e);border:2px solid #ffd36b;color:#fff;font-weight:900;font-size:14px;box-shadow:0 3px 0 rgba(0,0,0,.4);overflow:hidden}
 #skills button.cd{background:#333b44;border-color:#666;color:#bbb}
@@ -155,12 +157,13 @@ select{background:#0e3354;border:1px solid var(--line);border-radius:10px;paddin
  <canvas id="mini"></canvas>
  <div id="side">
   <div class="gr"><button class="hb on" data-g="land" aria-label="陆军">陆</button><button class="hb on" data-g="sea" aria-label="海军">海</button><button class="hb on" data-g="air" aria-label="空军">空</button></div>
-  <button class="hb" id="boxB">框选兵</button><button class="hb atk" id="atkB">全部进攻</button><button class="hb" id="homeB">全部回防</button><button class="hb" id="techB">科技树</button>
+  <button class="hb" id="boxB">框选兵</button><button class="hb atk" id="atkB">全部进攻</button><button class="hb" id="homeB">全部回防</button><button class="hb" id="techB">科技树</button><button class="hb" id="buildB">建防御塔</button>
  </div>
  <div id="board"></div>
  <div id="skills"></div>
  <div id="bar"></div>
  <div id="tech" hidden></div>
+ <div id="buildP" hidden></div>
  <div id="msg"></div>
 </div>
 
@@ -194,6 +197,9 @@ const UT={
  sub:{n:'潜艇',c:150,hp:230,dmg:48,rg:125,cd:2,sp:65,bt:6,dom:'sub',r:15,hit:['boat','sea','sub']},
  ship:{n:'战舰',c:240,hp:480,dmg:42,rg:240,cd:2.4,sp:40,bt:8,dom:'sea',r:22,hit:['land','boat','hq','sea','sub'],splash:45,bonus:{sub:.5}},
  jet:{n:'战机',c:200,hp:170,dmg:22,rg:95,cd:1,sp:130,bt:7,dom:'air',r:17,hit:['land','boat','hq','sea','air']},
+ gtower:{n:'炮塔',c:200,hp:700,dmg:22,rg:230,cd:1,sp:0,bt:0,dom:'land',r:16,hit:['land','boat','sea'],tower:1},
+ atower:{n:'防空塔',c:180,hp:500,dmg:32,rg:270,cd:.9,sp:0,bt:0,dom:'land',r:15,hit:['air'],tower:1},
+ ctower:{n:'海岸炮',c:300,hp:800,dmg:60,rg:340,cd:2.2,sp:0,bt:0,dom:'land',r:18,hit:['sea','sub','boat'],splash:40,tower:1},
  mega:{n:'巨无霸',c:450,hp:1100,dmg:70,rg:130,cd:1.8,sp:32,bt:12,dom:'land',r:22,hit:['land','boat','hq','sea'],splash:45,need:'A3'},
  cruiser:{n:'巡洋舰',c:400,hp:650,dmg:36,rg:330,cd:1.5,sp:42,bt:11,dom:'sea',r:24,hit:['land','boat','hq','sea','air'],bonus:{jet:1.6,bomber:1.6},need:'S2'},
  bomber:{n:'轰炸机',c:380,hp:420,dmg:90,rg:70,cd:3,sp:95,bt:11,dom:'air',r:22,hit:['land','boat','hq','sea'],splash:60,need:'S3'}
@@ -230,7 +236,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const rnd=(a,b)=>a+Math.random()*(b-a),pick=a=>a[Math.floor(Math.random()*a.length)];
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 const rng=s=>()=>(s=(s*16807)%2147483647)/2147483647;
-const grp=t=>t=='sub'||t=='ship'?'sea':t=='jet'?'air':'land';
+const grp=t=>t=='sub'||t=='ship'||t=='cruiser'?'sea':t=='jet'||t=='bomber'?'air':'land';
 const cam={x:C,y:C,z:.5};
 const sel={land:true,sea:true,air:true};
 
@@ -245,9 +251,9 @@ function snd(k,x,y){if(!AC||muted||!G||G.mode=='demo')return;if(x!=null&&!inView
 function islandAt(x,y,pad){for(const I of G.is){const dx=x-I.x,dy=y-I.y,r=I.r+pad;if(dx*dx+dy*dy<r*r)return I}return null}
 const foe=(a,b)=>G.tm[a]!==G.tm[b];
 function cls(e){if(e.hq)return'hq';const d=UT[e.t].dom;return d=='land'?(e.boat?'boat':'land'):d}
-function cost(pl,t){let c=UT[t].c,e=pl.emp;if(has(pl,'S1')&&(t=='sub'||t=='ship'||t=='cruiser'||t=='jet'||t=='bomber'))c*=.85;if(has(pl,'E3')&&(t=='inf'||t=='rocket'))c*=.85;if(e=='steel'&&t=='tank')c*=.85;if(e=='sea')c*=NAVAL(t)?.85:1.05;if(e=='thunder'&&t=='jet')c*=.9;if(e=='flame'&&(t=='inf'||t=='rocket'))c*=.75;return Math.round(c)}
+function cost(pl,t){let c=UT[t].c,e=pl.emp;if(UT[t].tower)return c;if(has(pl,'S1')&&(t=='sub'||t=='ship'||t=='cruiser'||t=='jet'||t=='bomber'))c*=.85;if(has(pl,'E3')&&(t=='inf'||t=='rocket'))c*=.85;if(e=='steel'&&t=='tank')c*=.85;if(e=='sea')c*=NAVAL(t)?.85:1.05;if(e=='thunder'&&t=='jet')c*=.9;if(e=='flame'&&(t=='inf'||t=='rocket'))c*=.75;return Math.round(c)}
 function btime(pl,t){let b=UT[t].bt;if(has(pl,'E3'))b/=1.25;if(pl.emp=='flame'&&(t=='inf'||t=='rocket'))b*=.7;return b}
-function rally(pl,t){const d=pl.dir,h=pl.hq;if(t=='sub'||t=='ship')return{x:pl.harbor.x+d.x*40,y:pl.harbor.y+d.y*40};const k=t=='jet'?60:95;return{x:h.x+d.x*k,y:h.y+d.y*k}}
+function rally(pl,t){const d=pl.dir,h=pl.hq;if(grp(t)=='sea')return{x:pl.harbor.x+d.x*40,y:pl.harbor.y+d.y*40};const k=grp(t)=='air'?60:95;return{x:h.x+d.x*k,y:h.y+d.y*k}}
 function midPt(pl){return{x:C-pl.dir.x*190,y:C-pl.dir.y*190}}
 
 function newGame(o){
@@ -280,6 +286,10 @@ function spawn(pl,t){const T=UT[t];let x,y;
  u.goal=pl.human&&pl.ord[grp(t)]||rally(pl,t);G.units.push(u);pl.n++;return u}
 
 function spawnAt(pl,t,x,y,hpm){const u=spawn(pl,t);u.x=x+rnd(-30,30);u.y=y+rnd(-30,30);if(hpm){u.mh=Math.round(u.mh*hpm);u.hp=u.mh}return u}
+function buildTower(pl,t,x,y){const T=UT[t];if(!T||!T.tower)return'这不是防御塔';const I=islandAt(pl.hq.x,pl.hq.y,0);
+ if(!I||Math.hypot(x-I.x,y-I.y)>I.r-22)return'只能建在自己的岛上';if(Math.hypot(x-pl.hq.x,y-pl.hq.y)<48)return'离主城太近了';
+ let n=0;for(const u of G.units){if(u.p===pl.i&&UT[u.t].tower){n++;if(Math.hypot(u.x-x,u.y-y)<36)return'这里已经有塔了'}}if(n>=6)return'防御塔最多 6 座';
+ const c=cost(pl,t);if(pl.gold<c)return'金币不够！';pl.gold-=c;const u=spawn(pl,t);u.x=x;u.y=y;u.goal=null;fx({k:'bm',x,y,t:0,d:.5,r:30});return''}
 function queue(pl,t){if(UT[t].need&&!has(pl,UT[t].need))return false;const c=cost(pl,t);if(pl.gold<c||pl.n+pl.q.length>=CAP||pl.q.length>=8)return false;pl.gold-=c;pl.q.push(t);return true}
 
 function move(u,tx,ty,sp,dt){const T=UT[u.t],sea=T.dom=='sea'||T.dom=='sub';
@@ -375,7 +385,7 @@ function boxTick(dt){
  if(!G.box){G.bt-=dt;if(G.bt<=0){G.bt=70;let x,y;for(let k=0;k<20;k++){const a=Math.random()*TAU,r=Math.sqrt(Math.random())*700;x=C+Math.cos(a)*r;y=C+Math.sin(a)*r;if(!islandAt(x,y,0)||Math.random()<.7)break}
   G.box={x,y,fall:3};say('天上掉下一个空投箱！快派兵去抢！',1)}return}
  const b=G.box;if(b.fall>0){b.fall-=dt;return}
- let got=null,bd=50;for(const u of G.units){if(u.hp<=0||G.players[u.p].ghost)continue;const d=Math.abs(u.x-b.x)+Math.abs(u.y-b.y);if(d<bd){bd=d;got=u}}
+ let got=null,bd=50;for(const u of G.units){if(u.hp<=0||G.players[u.p].ghost||UT[u.t].tower)continue;const d=Math.abs(u.x-b.x)+Math.abs(u.y-b.y);if(d<bd){bd=d;got=u}}
  if(!got)return;const pl=G.players[got.p];G.box=null;let r=pick(BOXR);
  if(r[0]=='tech'){const k=TK.filter(k=>canTech(pl,k)).sort((a,b)=>tCost(a)-tCost(b))[0];if(k){learn(pl,k);r=['tech','免费科技：'+TREE[k][0]]}else r=BOXR[0]}
  if(r[0]=='gold')pl.gold+=500;else if(r[0]=='army'){for(let i=0;i<2;i++)spawnAt(pl,'tank',b.x,b.y);for(let i=0;i<3;i++)spawnAt(pl,'rocket',b.x,b.y)}
@@ -412,8 +422,9 @@ function aiSkill(pl){const ready=k=>skOK(pl,k)&&!((pl.cdn[k]||0)>0);
 
 /* ---------- 电脑 AI ---------- */
 function ai(pl){const S=STY[pl.sty],h=pl.hq;
- const my=G.units.filter(u=>u.p===pl.i),army=my.filter(u=>u.t!='miner');
- const miners=my.length-army.length+pl.q.filter(x=>x=='miner').length;
+ const my=G.units.filter(u=>u.p===pl.i),army=my.filter(u=>u.t!='miner'&&!UT[u.t].tower),towers=my.length-army.length-my.filter(u=>u.t=='miner').length;
+ {const want={guard:4,eco:2,rush:1,navy:2}[pl.sty]||2;if(towers<want&&G.t>90&&pl.gold>450){const t=pick(towers%3==2?['ctower']:['gtower','atower']);const a=Math.atan2(pl.dir.y,pl.dir.x)+rnd(-1.4,1.4),r=rnd(60,130);buildTower(pl,t,pl.hq.x+Math.cos(a)*r,pl.hq.y+Math.sin(a)*r)}}
+ const miners=my.filter(u=>u.t=='miner').length+pl.q.filter(x=>x=='miner').length;
  const tl=tCount(pl),save=tl<TK.length&&G.t>100*(tl+1);
  if(!save&&pl.q.length<2&&pl.n+pl.q.length<CAP){const t=miners<S.miners?'miner':pickUnit(pl,S);if(pl.gold>=cost(pl,t))queue(pl,t)}
  if(pl.gold>S.tg||save){const pref=EMPBR[pl.emp]+AIBR[pl.sty],opts=TK.filter(k=>canTech(pl,k)).sort((a,b)=>(pref.indexOf(a[0])-pref.indexOf(b[0]))||(tCost(a)-tCost(b)));const k=opts[0];if(k&&pl.gold-pCost(pl,k)>(save?0:150)){pl.gold-=pCost(pl,k);learn(pl,k)}
@@ -574,6 +585,11 @@ function drawUnit(u){const T=UT[u.t],col=G.players[u.p].col,r=T.r;ctx.save();ctx
    poly([-r*1.1,-r*.1,-r*1.45,-r*.7,-r*1.6,-r*.65,-r*1.4,0,-r*1.6,r*.65,-r*1.45,r*.7,-r*1.1,r*.1],col,'rgba(0,0,0,.6)');
    for(const y of[-r*1.1,-r*.65,r*.65,r*1.1]){ctx.fillStyle='#2a2f35';ctx.fillRect(-r*.25,y-r*.1,r*.45,r*.2);ctx.fillStyle=Math.sin(G.t*40+y)>0?'#ffb02e':'#ff6a1f';ctx.fillRect(-r*.42,y-r*.06,r*.17,r*.12)}
    ctx.fillStyle='#7fd3ff';ctx.beginPath();ctx.ellipse(r*1.0,0,r*.25,r*.13,0,0,TAU);ctx.fill();break;
+  case'gtower':case'atower':case'ctower':{ctx.fillStyle='rgba(0,0,0,.3)';ctx.fillRect(-r+3,-r+5,2*r,2*r);ctx.fillStyle='#bfb6a2';ctx.fillRect(-r,-r,2*r,2*r);ctx.strokeStyle='rgba(0,0,0,.55)';ctx.lineWidth=2;ctx.strokeRect(-r,-r,2*r,2*r);
+   ctx.fillStyle=col;ctx.fillRect(-r,-r,2*r,r*.4);ctx.rotate(u.ang);
+   if(u.t=='gtower'){circ(0,0,r*.6,'#6d7680');ctx.fillStyle='#2a2f35';ctx.fillRect(0,-3,r*1.3,6)}
+   else if(u.t=='atower'){circ(0,0,r*.55,'#6d7680');ctx.fillStyle='#2a2f35';ctx.fillRect(0,-r*.5,r*1.1,r*.3);ctx.fillRect(0,r*.2,r*1.1,r*.3);ctx.fillStyle='#ff5a3a';ctx.fillRect(r*.95,-r*.5,r*.2,r*.3);ctx.fillRect(r*.95,r*.2,r*.2,r*.3)}
+   else{circ(0,0,r*.7,'#5c636b');ctx.fillStyle='#1f2429';ctx.fillRect(0,-4,r*1.9,8)}break}
   case'jet':ctx.save();ctx.translate(16,26);ctx.rotate(u.ang);jet(r,col,1);ctx.restore();ctx.rotate(u.ang);jet(r,col,0);break}
  ctx.restore();if(u.hp<u.mh)hpbar(u.x,u.y-r-12,r*2+8,u.hp/u.mh)}
 function draw(){ctx.setTransform(DPR,0,0,DPR,0,0);ctx.fillStyle='#0b3c68';ctx.fillRect(0,0,VW,VH);
@@ -613,9 +629,9 @@ function drawMini(){const W=mini.width;if(!W)return;const s=W/WS;mx.setTransform
 const fmt=t=>String(Math.floor(t/60)).padStart(2,'0')+':'+String(Math.floor(t%60)).padStart(2,'0');
 function say(s,b){if(b&&G&&G.netev)G.netev.push(s);const m=$('#msg'),d=document.createElement('div');d.textContent=s;m.appendChild(d);while(m.children.length>3)m.firstChild.remove();setTimeout(()=>d.remove(),4000)}
 function me(){return G.human>=0&&G.players[G.human].alive?G.players[G.human]:null}
-function layout(){const p=me();aimK=null;$('#skills').hidden=!p;skillUI();$('#bar').hidden=!p;$('#side').hidden=!p;$('#goldP').hidden=!p;$('#popP').hidden=!p;$('#camB').hidden=!!p;$('#spdB').hidden=!!G.net;$('#tech').hidden=true;
+function layout(){const p=me();aimK=null;aimB=null;$('#buildP').hidden=true;$('#skills').hidden=!p;skillUI();$('#bar').hidden=!p;$('#side').hidden=!p;$('#goldP').hidden=!p;$('#popP').hidden=!p;$('#camB').hidden=!!p;$('#spdB').hidden=!!G.net;$('#tech').hidden=true;
  if(!p){autoCam=true;$('#camB').classList.add('on')}resize()}
-$('#bar').innerHTML=UK.map(k=>`<button class="rb" data-u="${k}"><svg viewBox="0 0 30 20">${ICON[k]}</svg>${UT[k].n}<small></small><em hidden></em><i></i></button>`).join('');
+$('#bar').innerHTML=UK.filter(k=>!UT[k].tower).map(k=>`<button class="rb" data-u="${k}"><svg viewBox="0 0 30 20">${ICON[k]}</svg>${UT[k].n}<small></small><em hidden></em><i></i></button>`).join('');
 function hud(){if(!G||G.mode=='demo')return;const p=me();$('#clock').textContent=fmt(G.t);
  if(G.sel&&G.sel.size){const live=new Set(G.units.map(u=>u.id));for(const id of G.sel)if(!live.has(id))G.sel.delete(id);selUI()}
  const wp=$('#waveP');wp.hidden=!G.defend;if(G.defend)wp.textContent=`第 ${G.wave} 波 · 下一波 ${Math.max(0,Math.ceil(G.wt))} 秒`;
@@ -645,7 +661,7 @@ function demo(){const pl=Array.from({length:5},()=>({emp:pick(EK),sty:pick(SK)})
 function tips(){say('点地图 = 派兵过去 · 拖动 = 看地图 · 双指 = 缩放');clearTimeout(tipT);tipT=setTimeout(()=>{if(me())say('矿兵会自己去挖水晶，记得派兵保护他们！')},2500)}
 
 /* ---------- 指令（本机直接执行；联网客人发给房主执行） ---------- */
-function exec(pl,c){if(!pl||!pl.alive||!c)return null;const g=c.g||{land:1,sea:1,air:1},ids=Array.isArray(c.ids)&&c.ids.length?new Set(c.ids.slice(0,200)):null,mine=u=>u.p===pl.i&&u.t!='miner'&&(ids?ids.has(u.id):g[grp(u.t)]);
+function exec(pl,c){if(!pl||!pl.alive||!c)return null;const g=c.g||{land:1,sea:1,air:1},ids=Array.isArray(c.ids)&&c.ids.length?new Set(c.ids.slice(0,200)):null,mine=u=>u.p===pl.i&&u.t!='miner'&&!UT[u.t].tower&&(ids?ids.has(u.id):g[grp(u.t)]);
  if(c.a=='q')return UT[c.t]?queue(pl,c.t):false;
  if(c.a=='go'){const x=+c.x,y=+c.y;if(!isFinite(x)||!isFinite(y))return 0;let n=0;if(!ids)for(const k in g)if(g[k])pl.ord[k]={x,y};for(const u of G.units)if(mine(u)){u.goal=ids?{x,y}:pl.ord[grp(u.t)];if(ids){u.ox=rnd(-30,30);u.oy=rnd(-30,30)}u.tg=null;u.force=1;u.fr=45;n++}return n}
  if(c.a=='home'){if(!ids)for(const k in g)if(g[k])pl.ord[k]=null;for(const u of G.units)if(mine(u)){u.goal=rally(pl,u.t);u.tg=null;u.force=1;u.fr=70}say(pl.name+(pl.name=='你'?'':' ')+'全军回家防守！',pl.i!==G.human);return 1}
@@ -655,11 +671,13 @@ function exec(pl,c){if(!pl||!pl.alive||!c)return null;const g=c.g||{land:1,sea:1
   say(`${pl.name} 全军进攻 ${t.name}！`+(n?'':'（还没有兵）'),1);return t.name}
  if(c.a=='tech'){const k=c.k;if(!canTech(pl,k))return false;const cc=pCost(pl,k);if(pl.gold<cc)return false;pl.gold-=cc;learn(pl,k);say(`${pl.name} 研究成功：${TREE[k][0]}！`,pl.i!==G.human);return true}
  if(c.a=='sk')return useSkill(pl,c.k,+c.x,+c.y);
+ if(c.a=='bd'){const r=buildTower(pl,c.t,+c.x,+c.y);if(r&&pl.i===G.human)say(r);else if(!r&&pl.i!==G.human)say(pl.name+' 建了一座'+UT[c.t].n,1);return!r}
  return null}
 function act(c){const p=me();if(!p)return;c.g={...sel};if(G.sel&&G.sel.size&&c.a!='q'&&c.a!='tech')c.ids=[...G.sel];
  if(G.mirror){
   if(c.a=='q'){if(UT[c.t].need&&!has(p,UT[c.t].need)){say('先在科技树里研究「'+TREE[UT[c.t].need][0]+'」');return}const cc=cost(p,c.t);if(p.gold<cc||p.n+p.q.length>=CAP){say(p.n+p.q.length>=CAP?'兵力满了（最多 60）':'金币不够！');return}p.gold-=cc;p.q.push(c.t)}
   if(c.a=='tech'){if(!canTech(p,c.k)||p.gold<pCost(p,c.k))return;p.gold-=pCost(p,c.k);p.tk[c.k]=1}
+  if(c.a=='bd'){netEmit('cmd',{...c,tok:NET.tok});snd('click');return}
   if(c.a=='sk'){if(c.k=='MECH')p.half=G.t+30;if(c.k=='FLAME')p.horde=G.t+20;if(c.k=='FREE')p.free=Math.max(0,(p.free||1)-1);else p.cdn[c.k]=SKILL[c.k][1]}
   netEmit('cmd',{...c,tok:NET.tok});snd(c.a=='tech'?'coin':'click');skillUI();return}
  const r=exec(p,c);
@@ -674,6 +692,8 @@ $('#skills').addEventListener('click',e=>{const b=e.target.closest('[data-sk]'),
  if(SKILL[k][2]){aimK=aimK==k?null:k;if(aimK)say('点地图上要打的地方');skillUI();return}act({a:'sk',k});skillUI()});
 $('#selB').onclick=()=>{G.sel.clear();selUI()};
 $('#atkB').onclick=()=>act({a:'atk'});
+$('#buildB').onclick=()=>{const b=$('#buildP');b.hidden=!b.hidden;$('#buildB').classList.toggle('on',!b.hidden);if(!b.hidden)buildUI()};
+$('#buildP').addEventListener('click',e=>{const b=e.target.closest('[data-bt]');if(!b)return;aimB=b.dataset.bt;$('#buildP').hidden=true;$('#buildB').classList.remove('on');say('点你自己岛上要建「'+UT[aimB].n+'」的地方')});
 $('#techB').onclick=()=>{const t=$('#tech');t.hidden=!t.hidden;$('#techB').classList.toggle('on',!t.hidden);if(!t.hidden)renderTech()};
 $('#tech').addEventListener('click',e=>{if(e.target.closest('[data-close]')){$('#tech').hidden=true;$('#techB').classList.remove('on');return}const bb=e.target.closest('[data-buy]');if(bb){act({a:'tech',k:bb.dataset.buy});renderTech();skillUI();return}const b=e.target.closest('[data-t]');if(!b)return;tSel=b.dataset.t;renderTech()});
 $('#spdB').onclick=()=>{G.speed=G.speed==1?2:G.speed==2?4:1;$('#spdB').textContent=G.speed+'倍速'};
@@ -682,8 +702,9 @@ $('#pauseB').onclick=()=>G.net?dialog('菜单','<p>联网中，游戏不会暂�
 $('#board').onclick=()=>$('#board').classList.toggle('mini');
 
 function order(wx,wy){const p=me();if(!p)return;
+ if(aimB){const t=aimB;aimB=null;const c=cost(p,t);if(p.gold<c){say('金币不够！');return}act({a:'bd',t,x:Math.round(wx),y:Math.round(wy)});G.fx.push({k:'mk',x:wx,y:wy,t:0,d:1});return}
  if(aimK){const k=aimK;aimK=null;act({a:'sk',k,x:Math.round(wx),y:Math.round(wy)});G.fx.push({k:'mk',x:wx,y:wy,t:0,d:1});skillUI();return}
- let near=null,nd=30/cam.z+8;for(const u of G.units){if(u.p!==p.i||u.t=='miner')continue;const d=Math.hypot(u.x-wx,u.y-wy)-UT[u.t].r;if(d<nd){nd=d;near=u}}
+ let near=null,nd=30/cam.z+8;for(const u of G.units){if(u.p!==p.i||u.t=='miner'||UT[u.t].tower)continue;const d=Math.hypot(u.x-wx,u.y-wy)-UT[u.t].r;if(d<nd){nd=d;near=u}}
  if(near){if(G.sel.has(near.id))G.sel.delete(near.id);else G.sel.add(near.id);snd('click');selUI();return}
  act({a:'go',x:Math.round(wx),y:Math.round(wy)});
  G.fx.push({k:'mk',x:wx,y:wy,t:0,d:1})}
@@ -693,8 +714,10 @@ const ptrs=new Map();let pinch=null,gestMoved=false,boxSel=null;
 const w2=(sx,sy)=>({x:cam.x+(sx-VW/2)/cam.z,y:cam.y+(sy-VH/2)/cam.z});
 function finishBox(){const p=me(),A=w2(boxSel.a.x,boxSel.a.y),B=w2(boxSel.b.x,boxSel.b.y);boxSel=null;$('#boxB').classList.remove('on');if(!p)return;
  const x0=Math.min(A.x,B.x),x1=Math.max(A.x,B.x),y0=Math.min(A.y,B.y),y1=Math.max(A.y,B.y);G.sel.clear();
- for(const u of G.units)if(u.p===p.i&&u.t!='miner'&&u.x>=x0&&u.x<=x1&&u.y>=y0&&u.y<=y1)G.sel.add(u.id);snd('click');selUI();if(!G.sel.size)say('框里没有你的兵')}
-let aimK=null;
+ for(const u of G.units)if(u.p===p.i&&u.t!='miner'&&!UT[u.t].tower&&u.x>=x0&&u.x<=x1&&u.y>=y0&&u.y<=y1)G.sel.add(u.id);snd('click');selUI();if(!G.sel.size)say('框里没有你的兵')}
+let aimK=null,aimB=null;
+const TOWERS=[['gtower','打地面的兵和船'],['atower','专打飞机'],['ctower','射得最远，专打船和潜艇']];
+function buildUI(){const p=me();if(!p)return;$('#buildP').innerHTML=TOWERS.map(([k,d])=>`<button data-bt="${k}"><b>${UT[k].n}</b> ${cost(p,k)} 金<small>${d}</small></button>`).join('')+'<small>点一种塔，再点你自己岛上的空地。最多 6 座</small>'}
 function skillUI(){const el=$('#skills'),p=me();if(!el)return;if(!p||!G){el.innerHTML='';return}
  const ks=Object.keys(SKILL).filter(k=>k=='FREE'?p.free>0:skOK(p,k));
  const h=ks.map(k=>{const c=k=='FREE'?0:Math.ceil(p.cdn[k]||0);return`<button data-sk="${k}" class="${c>0?'cd':''}${aimK==k?' aim':''}">${SKILL[k][0]}${c>0?`<span>${c}秒</span>`:k=='FREE'?`<span>×${p.free}</span>`:''}</button>`}).join('');if(el.innerHTML!==h)el.innerHTML=h}
