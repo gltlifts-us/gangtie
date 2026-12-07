@@ -181,7 +181,7 @@ const EMP={
  thunder:{n:'雷霆联邦',d:'飞机（战机、轰炸机）更快、伤害+20%、血+25%、便宜10%',fav:{jet:4}},
  flame:{n:'烈焰部落',d:'步兵、火箭兵便宜25%、造得快，血+20%、攻击+15%；专属技能「人海冲锋」：20 秒内步兵火箭兵攻击+50%（60 秒一次）',fav:{inf:4,rocket:3}},
  frost:{n:'冰霜帝国',d:'主城血+50%、炮台双倍，打中会冻慢敌人',fav:{rocket:2,tank:2}},
- mech:{n:'机械城邦',d:'科技只要八折；专属技能「科技改造」：20 秒内所有兵受伤减半（90 秒一次）',fav:{}}
+ mech:{n:'机械城邦',d:'科技只要八折（没有专属技能）',fav:{}}
 };const EK=Object.keys(EMP);
 const STY={
  rush:{n:'猛攻型',miners:4,at:500,keep:.15,tg:900,mix:{inf:3,rocket:2,tank:3,jet:2,sub:1,ship:1}},
@@ -226,8 +226,8 @@ const has=(pl,k)=>!!(pl&&pl.tk&&pl.tk[k]),tCount=pl=>Object.keys(pl.tk||{}).leng
 const canTech=(pl,k)=>!!TREE[k]&&!has(pl,k)&&(!tPre(k)||has(pl,tPre(k)));
 function learn(pl,k){pl.tk[k]=1;if(k=='D1'){pl.hq.mh+=1500;pl.hq.hp+=1500}}
 const tLayer=k=>k=='T'?0:1+tLayer(tPre(k))-(tPre(k)=='T'?0:0);
-const SKILL={FREE:['免费空袭',0,1],MECH:['科技改造',90,0],FLAME:['人海冲锋',60,0]};
-const EMPSK={MECH:'mech',FLAME:'flame'},skOK=(pl,k)=>EMPSK[k]?pl.emp==EMPSK[k]:has(pl,k),SMALL=t=>t=='inf'||t=='rocket';
+const SKILL={FREE:['免费空袭',0,1],FLAME:['人海冲锋',60,0]};
+const EMPSK={FLAME:'flame'},skOK=(pl,k)=>EMPSK[k]?pl.emp==EMPSK[k]:has(pl,k),SMALL=t=>t=='inf'||t=='rocket';
 const MAPS={
  ring:{n:'八岛环中',d:'中间大岛 6 个水晶矿，8 座小岛围一圈',make(){const is=[{x:C,y:C,r:420,k:'center'}],m=[];for(let i=0;i<6;i++){const a=i/6*TAU+.52;m.push({x:C+Math.cos(a)*250,y:C+Math.sin(a)*250})}return{is,m}}},
  coral:{n:'珊瑚迷宫',d:'中间岛小，8 个珊瑚礁上各藏 1 个矿',make(){const is=[{x:C,y:C,r:310,k:'center'}],m=[];for(let i=0;i<4;i++){const a=i/4*TAU+.78;m.push({x:C+Math.cos(a)*165,y:C+Math.sin(a)*165})}for(let i=0;i<8;i++){const a=(i+.5)/8*TAU-Math.PI/2,x=C+Math.cos(a)*700,y=C+Math.sin(a)*700;is.push({x,y,r:95,k:'reef'});m.push({x,y})}return{is,m}}},
@@ -411,7 +411,7 @@ function useSkill(pl,k,x,y){const S=SKILL[k];if(!S)return false;
  snd('big');return true}
 function aiSkill(pl){const ready=k=>skOK(pl,k)&&!((pl.cdn[k]||0)>0);
  if(ready('FLAME')){let n=0;for(const u of G.units)if(u.p===pl.i&&u.tg&&SMALL(u.t))n++;if(n>=5)useSkill(pl,'FLAME')}
- if(ready('MECH')){let n=0;for(const u of G.units)if(u.p===pl.i&&u.tg)n++;if(n>=6)useSkill(pl,'MECH')}
+ if(0&&ready('MECH')){let n=0;for(const u of G.units)if(u.p===pl.i&&u.tg)n++;if(n>=6)useSkill(pl,'MECH')}
  if(pl.free>0){G.blk=G.blk||{};let best=null,bn=5;
   for(let i=0;i<14;i++){const e=G.units[Math.floor(Math.random()*G.units.length)];if(!e||!foe(e.p,pl.i)||e.t=='miner'||(G.blk[e.p]||0)>G.t)continue;
    let n=0;for(const f of G.units)if(foe(f.p,pl.i)&&Math.abs(f.x-e.x)<170&&Math.abs(f.y-e.y)<170)n++;if(n>bn){bn=n;best=e}}
