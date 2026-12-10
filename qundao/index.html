@@ -830,18 +830,18 @@ function sendInit(pl){netEmit('init',{to:pl.tok,me:pl.i,mapk:G.mapk,defend:G.def
 function sendSnap(){if(NET.role!='host'||!NET.on||!G||!G.net)return;const U=[],r=Math.round;
  for(const u of G.units)U.push(u.id,UK.indexOf(u.t),u.p,r(u.x),r(u.y),r(u.ang*100),r(u.hp/u.mh*100),(u.boat?1:0)|(u.carry?2:0)|(u.slow>0?4:0)|(u.st=='dig'?8:0)|(u.frz>G.t?16:0)|(u.fz>G.t?32:0));
  const P=G.players.map(p=>[Math.floor(p.gold),r(p.hq.hp),p.alive?1:0,p.n,p.q.join(','),r(p.pt*10),Object.keys(p.tk).join(','),0,0,p.kills,p.human?1:0,p.hq.mh,Math.max(0,r((p.inv||0)-G.t)),Object.entries(p.cdn).filter(e=>e[1]>0).map(e=>e[0]+':'+Math.ceil(e[1])).join(','),p.free||0,Math.max(0,r((p.hqinv||0)-G.t)),Math.max(0,r((p.half||0)-G.t)),Math.max(0,r((p.horde||0)-G.t))]);
- netEmit('s',{t:r(G.t*10),vt:r(G.vt),W:G.defend?[G.wave,r(G.wt)]:0,B:G.box?[r(G.box.x),r(G.box.y),r(Math.max(0,G.box.fall)*10)]:0,U,P,F:slimFx(G.netfx.splice(0)),E:G.netev.splice(0,6),ov:G.over?G.win:null})}
+ netEmit('s',{q:NET.sq=(NET.sq||0)+1,t:r(G.t*10),vt:r(G.vt),W:G.defend?[G.wave,r(G.wt)]:0,B:G.box?[r(G.box.x),r(G.box.y),r(Math.max(0,G.box.fall)*10)]:0,U,P,F:slimFx(G.netfx.splice(0)),E:G.netev.splice(0,6),ov:G.over?G.win:null})}
 function startMirror(d){if(NET.on&&G&&G.mirror&&!G.over)return;if(!Array.isArray(d.is)||!Array.isArray(d.pl)||!d.pl[d.me])return;
- NET.on=true;G={mode:'net',net:true,mirror:true,mapk:d.mapk,t:0,speed:1,units:[],fx:[],human:d.me,over:false,paused:false,vt:75,is:d.is,m:d.m||[],li:0,ld:.12,last:0};
+ NET.on=true;NET.lq=0;G={mode:'net',net:true,mirror:true,mapk:d.mapk,t:0,speed:1,units:[],fx:[],human:d.me,over:false,paused:false,vt:75,is:d.is,m:d.m||[],li:0,ld:.12,last:0};
  G.sel=new Set();G.defend=!!d.defend;G.players=d.pl.map(p=>({...p,name:String(p.name).slice(0,12),hq:{...p.hq,hq:1,hp:p.hq.mh},gold:0,q:[],pt:0,tk:{},cdn:{},alive:true,kills:0,n:0,ord:{},human:false}));G.tm=G.players.map(p=>p.team);
  bake();const h=G.players[G.human].hq,hd=G.players[G.human].dir,zmin=Math.min(VW,VH)/WS*.95;cam.z=Math.max(zmin,VH/760);cam.x=h.x+hd.x*120;cam.y=h.y+hd.y*120+45/cam.z;autoCam=false;
  enterHud();tips()}
-function applySnap(d){if(!Array.isArray(d.U)||!Array.isArray(d.P))return;const now=performance.now()/1000;G.ld=Math.max(.05,Math.min(1,now-(G.last||now-.2)));NET.si=NET.si?NET.si*.8+G.ld*200:G.ld*1000;G.last=now;G.li=0;
+function applySnap(d){if(!Array.isArray(d.U)||!Array.isArray(d.P))return;if(d.q){if(NET.lq&&d.q<=NET.lq&&NET.lq-d.q<500)return;NET.lq=d.q}const now=performance.now()/1000;G.ld=Math.max(.05,Math.min(1,now-(G.last||now-.2)));NET.si=NET.si?NET.si*.8+G.ld*200:G.ld*1000;G.last=now;G.li=0;
  if(Math.abs(G.t-d.t/10)>1)G.t=d.t/10;G.vt=+d.vt||75;if(Array.isArray(d.W)){G.defend=true;G.wave=+d.W[0];G.wt=+d.W[1]}G.box=Array.isArray(d.B)?{x:+d.B[0],y:+d.B[1],fall:d.B[2]/10}:null;const meP=G.players[G.human],was=meP.alive;
  d.P.forEach((a,i)=>{const p=G.players[i];if(!p||!Array.isArray(a))return;p.gold=+a[0];p.hq.hp=+a[1];p.alive=!!a[2];p.n=+a[3];p.q=a[4]?String(a[4]).split(',').filter(k=>UT[k]):[];p.pt=a[5]/10;p.tk={};String(a[6]||'').split(',').forEach(k=>{if(TREE[k])p.tk[k]=1});p.hq.mh=+a[11]||p.hq.mh;p.inv=G.t+(+a[12]||0);p.cdn={};String(a[13]||'').split(',').forEach(x=>{const[k,v]=x.split(':');if(SKILL[k])p.cdn[k]=+v});p.free=+a[14]||0;p.hqinv=G.t+(+a[15]||0);p.half=G.t+(+a[16]||0);p.horde=G.t+(+a[17]||0);p.kills=+a[9];p.human=!!a[10]});
  const old=new Map(G.units.map(u=>[u.id,u])),nu=[],U=d.U;
  for(let i=0;i+7<U.length;i+=8){const id=U[i],t=UK[U[i+1]];if(!t||!G.players[U[i+2]])continue;let u=old.get(id);const x=+U[i+3],y=+U[i+4];
-  const dS=Math.max(.05,Math.min(.6,G.ld));if(!u){u={id,t,p:U[i+2],x,y,mh:100,vx:0,vy:0}}else{const vx=(x-u.bx)/dS,vy=(y-u.by)/dS;u.vx=Math.abs(vx)<300?vx:0;u.vy=Math.abs(vy)<300?vy:0}u.bx=x;u.by=y;u.ang=U[i+5]/100;u.hp=+U[i+6];const f=U[i+7];u.boat=!!(f&1);u.carry=f&2?1:0;u.slow=f&4?1:0;u.st=f&8?'dig':'';u.frz=f&16?G.t+.5:0;u.fz=f&32?G.t+.5:0;nu.push(u)}
+  const dS=Math.max(.05,Math.min(.6,G.ld));if(!u){u={id,t,p:U[i+2],x,y,px:x,py:y,mh:100,vx:0,vy:0}}else{const vx=(x-u.bx)/dS,vy=(y-u.by)/dS;u.vx=Math.abs(vx)<300?vx:0;u.vy=Math.abs(vy)<300?vy:0;u.px=u.x;u.py=u.y}u.bx=x;u.by=y;u.ang=U[i+5]/100;u.hp=+U[i+6];const f=U[i+7];u.boat=!!(f&1);u.carry=f&2?1:0;u.slow=f&4?1:0;u.st=f&8?'dig':'';u.frz=f&16?G.t+.5:0;u.fz=f&32?G.t+.5:0;nu.push(u)}
  G.units=nu;
  for(const f of d.F||[]){if(!Array.isArray(f))continue;if(f[0]==0){G.fx.push({k:'ln',x1:f[1],y1:f[2],x2:f[3],y2:f[4],c:FXC[f[5]]||'#fff3b0',w:+f[6]||2,d:f[7]/100||.1,t:0});snd('shot',f[1],f[2])}
   else{G.fx.push({k:'bm',x:f[1],y:f[2],r:+f[3]||20,d:f[4]/100||.5,lava:f[5]==1,ice:f[5]==2,t:-(f[6]||0)/100});if(f[3]>25)snd('boom',f[1],f[2])}}
@@ -849,7 +849,7 @@ function applySnap(d){if(!Array.isArray(d.U)||!Array.isArray(d.P))return;const n
  for(const e of d.E||[])say(String(e).slice(0,60));
  if(was&&!meP.alive&&d.ov==null){snd('big');dialog('主城被摧毁了','<p>队友还在的话可以接着看他打。</p>',[['继续观战',layout],['退出联网',leaveNet]])}
  if(d.ov!=null&&!G.over){G.over=true;G.win=d.ov;showEnd(d.ov>=0?G.players[d.ov]:null)}}
-function mirrorTick(dt){G.t+=dt;G.li+=dt;const a=Math.min(G.li,.5),k=Math.min(1,dt*10);for(const u of G.units){const tx=u.bx+u.vx*a,ty=u.by+u.vy*a,dx=tx-u.x,dy=ty-u.y;if(dx*dx+dy*dy>250*250){u.x=tx;u.y=ty}else{u.x+=dx*k;u.y+=dy*k}}for(const f of G.fx)f.t+=dt;G.fx=G.fx.filter(f=>f.t<f.d)}
+function mirrorTick(dt){G.t+=dt;G.li+=dt;const f=Math.min(1,G.li/Math.max(.05,G.ld)),ex=Math.min(.3,Math.max(0,G.li-G.ld));for(const u of G.units){const tx=u.px+(u.bx-u.px)*f+u.vx*ex,ty=u.py+(u.by-u.py)*f+u.vy*ex;if((tx-u.bx)**2+(ty-u.by)**2>250*250){u.x=u.bx;u.y=u.by}else{u.x=tx;u.y=ty}}for(const f of G.fx)f.t+=dt;G.fx=G.fx.filter(f=>f.t<f.d)}
 async function leaveNet(){await leaveRoom();$('#dlg').hidden=true;$('#codeIn').value='';netNote('');toMenu();cfg.mode='net';renderSetup()}
 function backLobby(){clearInterval(NET.sT);NET.on=false;$('#dlg').hidden=true;toMenu();cfg.mode='net';renderSetup();if(NET.role=='host')netNote(`房间号 ${NET.code}　人到齐了就点“开战”`);else if(NET.role=='guest')netNote('✅ 在房间 '+NET.code+' 里，等房主开始下一局…')}
 $('#hostB').onclick=()=>{$('#teamSel').value='vs';hostRoom()};
@@ -860,7 +860,7 @@ addEventListener('resize',resize);
 addEventListener('beforeunload',e=>{if(G&&G.mode!='demo'&&!G.over){e.preventDefault();e.returnValue=''}});
 document.addEventListener('gesturestart',e=>e.preventDefault());
 resize();renderSetup();demo();refreshLoadBtn();requestAnimationFrame(frame);
-window.QD={get G(){return G},step,newGame,cam};
+window.QD={get G(){return G},get NET(){return NET},step,newGame,cam};
 }
 </script>
 </body></html>

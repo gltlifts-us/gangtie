@@ -18,7 +18,9 @@
       if(rtT)return;rt=0;note('🌐 网络断了一下，正在重新连接房主…（别关页面）');
       const again=()=>{rtT=null;if(dead||(host&&host.open))return;if(++rt>30){note('🌐 重连失败');peerEv('left',c.peer);return}
         try{if(peer.disconnected&&!peer.destroyed)peer.reconnect()}catch(e){}connect();rtT=setTimeout(again,2000)};again()};
-    const wire=c=>{c.on('data',d=>{lastRx=Date.now();deliver(c.peer,d)});c.on('close',()=>lost(c));c.on('error',()=>{});
+    // 画面数据走"不重发"的快速通道：丢一帧就丢了，不会因为补发前面的包把后面的都卡住
+    const mkU=c=>{try{const pc=c.peerConnection;if(!pc||c._u)return;const u=pc.createDataChannel('snap',{negotiated:true,id:50,ordered:false,maxRetransmits:0});c._u=u;u.onmessage=e=>{lastRx=Date.now();try{deliver(c.peer,JSON.parse(e.data))}catch(_){}}}catch(e){}};
+    const wire=c=>{mkU(c);c.on('data',d=>{lastRx=Date.now();deliver(c.peer,d)});c.on('close',()=>lost(c));c.on('error',()=>{});
       try{c.peerConnection&&c.peerConnection.addEventListener('iceconnectionstatechange',()=>{const s=c.peerConnection.iceConnectionState;if(s==='failed'||s==='closed')lost(c)})}catch(e){}};
     if(!isHost){
       // 心跳：游戏中 8 秒收不到房主任何数据，就当断了，主动重连
@@ -40,7 +42,7 @@
       emit:async(topic,data)=>{const m={topic,data};const snap=topic==='s';
         const busy=c=>{try{return c.dataChannel&&c.dataChannel.bufferedAmount>48000}catch(e){return false}};
         if(isHost){
-          for(const c of conns.values()){if(!c.open)continue;if(snap&&busy(c)){room.skipped=(room.skipped||0)+1;continue}try{c.send(m)}catch(e){}}}
+          let js=null;for(const c of conns.values()){if(!c.open)continue;const u=c._u;if(snap&&u&&u.readyState==='open'){if(u.bufferedAmount>64000){room.skipped=(room.skipped||0)+1;continue}try{u.send(js=js||JSON.stringify(m));continue}catch(e){}}if(snap&&busy(c)){room.skipped=(room.skipped||0)+1;continue}try{c.send(m)}catch(e){}}}
         else if(host&&host.open)try{host.send(m)}catch(e){}},
       on:(t,f)=>{(L[t]=L[t]||[]).push(f);return()=>{L[t]=(L[t]||[]).filter(x=>x!==f)}},
       onPeers:f=>{P.push(f);return()=>{}},presence:async()=>{},peers:()=>[],connected:()=>!peer.disconnected,onConnection:()=>()=>{},
