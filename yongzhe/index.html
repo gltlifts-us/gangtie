@@ -250,7 +250,7 @@ const isGold=k=>!!TECH.find(t=>t.k===k).g;
 const maxLv=k=>TECH.find(t=>t.k===k).lv.length;
 const priceT=(k,i)=>isGold(k)?costT(k,i)+' 金':'★'+costT(k,i);
 const MAG=[{k:'bolt',n:'闪电',cd:12,need:1,r:90},{k:'heal',n:'治疗光',cd:20,need:2,r:180},{k:'met',n:'流星雨',cd:35,need:3,r:130}];
-const DIFF={easy:{n:'简单',g:.45,t:1.45,w:80,f:200,cap:14},normal:{n:'普通',g:.55,t:1,w:60,f:130,cap:20},hard:{n:'困难',g:.9,t:.72,w:45,f:80,cap:28},hell:{n:'地狱',g:1.7,t:.52,w:35,f:65,cap:38,hp:1.35,sg:2.5,dm:1.15},hell2:{n:'超地狱',g:3.6,t:.5,w:32,f:60,cap:42,hp:1.4,sg:6,dm:1.25},hell3:{n:'超超地狱',g:5.2,t:.4,w:25,f:45,cap:50,hp:1.7,sg:8,dm:1.4},hell5:{n:'超超超超超级地狱',g:8,t:.3,w:20,f:35,cap:60,hp:2.3,sg:12,dm:1.6}};
+const DIFF={easy:{n:'简单',g:.3,t:1.8,w:90,f:240,cap:12,ml:3},normal:{n:'普通',g:.4,t:1.4,w:70,f:160,cap:16,ml:4},hard:{n:'困难',g:.9,t:.72,w:45,f:80,cap:28,ml:6},hell:{n:'地狱',g:1.7,t:.52,w:35,f:65,cap:38,hp:1.35,sg:2.5,dm:1.15},hell2:{n:'超地狱',g:1.8,t:.5,w:32,f:60,cap:42,hp:1.4,sg:3,dm:1.25},hell3:{n:'超超地狱',g:2.6,t:.4,w:25,f:45,cap:50,hp:1.7,sg:4,dm:1.4},hell5:{n:'超超超超超级地狱（钱×3）',g:12,t:.3,w:20,f:35,cap:60,hp:2.3,sg:18,dm:1.6},hellx:{n:'终极无敌地狱（钱×1200）',g:660,t:.2,w:15,f:30,cap:70,hp:3,sg:1200,dm:2}};
 const LVX=[3,8,15],LVN=['','老兵','高级老兵','精英'];
 const MAPS={grass:{n:'草原',g:'#6cb85a',g2:'#62ad51',tr:'#3e8a3a'},snow:{n:'雪原',g:'#e6eef2',g2:'#d8e3ea',tr:'#2f6b4f'},desert:{n:'沙漠',g:'#e3c48a',g2:'#d8b87c',tr:'#5f8f3a'},volcano:{n:'火山',g:'#6b5a52',g2:'#61514a',tr:'#3b3b2a',lava:1},bay:{n:'海湾',g:'#6cb85a',g2:'#62ad51',tr:'#3e8a3a',sea:1,ter:1},world:{n:'全球地图（有桥）',g:'#7cbf5e',g2:'#71b454',tr:'#3e8a3a',sea:1,ter:1},ocean:{n:'全海地图',g:'#d9c58c',g2:'#cfba80',tr:'#4f8f3a',sea:1,ter:1}};
 let mapK='grass',sgK='normal';
@@ -343,6 +343,7 @@ function newGame(cfg){
   sel=[];pend=null;LFX=[];
   P.forEach(firstWave);
   if(mapK==='ocean')P.forEach(p=>{p.tp=[['navy',20],['navy',150],['air',200],['navy',300]].concat(AITECH.filter(a=>a[0]!=='navy')).sort((a,b)=>a[1]-b[1]);p.bp=[['dock',8],['dock',120]].concat(AIBUILD.filter(a=>a[0]!=='dock')).sort((a,b)=>a[1]-b[1]);});
+  if(diff==='easy'||diff==='normal')P.forEach(p=>{if(!p.human&&p.team){const no=diff==='easy'?['tank','air','sup','bomb','def']:['tank','air','sup'];p.tp=p.tp.filter(a=>!no.includes(a[0])||(a[0]==='navy'));p.bp=p.bp.filter(a=>!['factory','airfield'].includes(a[0]));}});
   const homes=P.map(p=>{const left=p.team===0,mates=P.filter(q=>q.team===p.team),k=mates.indexOf(p);return{x:left?(mapK==='ocean'?220:240):MW-(mapK==='ocean'?220:240),y:mates.length>1?(k===0?MH*.72:MH*.28):MH/2};});
   buildTerrain(homes);
   P.forEach((p,i)=>{
@@ -604,7 +605,8 @@ function aiThink(pi,dt){
   p.mt-=dt;
   if(p.mt<=0){
     p.mt=12;
-    const ms=G.m.filter(m=>(m.owner<0||P[m.owner].team!==p.team)&&!P.some(q=>q.human&&q!==p&&q.team===p.team&&alive(q.home)&&dist(m,q.home)<320)).sort((a,b)=>dist(a,p.home)-dist(b,p.home));
+    const ml=p.team?(DIFF[diff].ml||99):99;
+    const ms=G.m.filter(m=>G.m.filter(q=>q.owner===pi).length<ml).filter(m=>(m.owner<0||P[m.owner].team!==p.team)&&!P.some(q=>q.human&&q!==p&&q.team===p.team&&alive(q.home)&&dist(m,q.home)<320)).sort((a,b)=>dist(a,p.home)-dist(b,p.home));
     if(ms.length&&idle.length>=2){const m=ms[Math.min(ms.length-1,Math.floor(Math.random()*2))];idle.slice(0,2).forEach(u=>setDest(u,m.x+(Math.random()-.5)*30,m.y+(Math.random()-.5)*30));}
   }
   p.wt+=dt;
