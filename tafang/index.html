@@ -469,7 +469,7 @@ function openRadial(i,refresh){SEL=i;hoverTw=null;const sl=MAP.slots[i],t=S.tw[i
   info.innerHTML='选一个塔：🏹箭塔 💣炮塔 🔮法师 ❄️冰塔 🛡️兵营'}
  else{radialMode='up';const k=TD.TK[t[0]],T=TD.TW[k],lv=t[1],own=t[2],L=T.L[lv-1];
   const stat=l=>l.hp?`士兵血 ${l.hp} 伤害 ${l.d[0]}-${l.d[1]}`:`伤害 ${l.d[0]}-${l.d[1]} 射程 ${l.rg}`;
-  const st=t[8]||0,M=Math.pow(1.2,st),r=v=>Math.round(v*M);info.innerHTML=`<b>${T.n} ${lv}级${st?' 💪强化'+st:''}</b>　${own==ME?'我的':esc(nm(own))+'的'}　${lv<4?stat(L):L.hp?`士兵血 ${r(L.hp)} 伤害 ${r(L.d[0])}-${r(L.d[1])}`:`伤害 ${r(L.d[0])}-${r(L.d[1])}`}`+(lv<4?`<br>下一级：${stat(T.L[lv])}${T.L[lv].sp?'<br>⭐ '+T.L[lv].sp:''}`:'<br>⭐ '+L.sp+'<br>💪 满级后还能一直强化：每次伤害再 +20%');
+  const st=t[8]||0,M=Math.pow(1.2,st),r=v=>Math.round(v*M);info.innerHTML=`<b>${T.n} ${lv}级${st?' 💪强化'+st:''}</b>　${own==ME?'我的':esc(nm(own))+'的'}　${lv<4?stat(L):L.hp?`士兵血 ${r(L.hp)} 伤害 ${r(L.d[0])}-${r(L.d[1])}`:`伤害 ${r(L.d[0])}-${r(L.d[1])}`}`+(lv<4?`<br>下一级：${stat(T.L[lv])}${T.L[lv].sp?'<br>⭐ '+T.L[lv].sp:''}`:'<br>⭐ '+L.sp+(k=='frost'?'<br>💪 强化'+st+'：减速 '+Math.round(Math.min(.85,L.slow+.03*st)*100)+'%　冻住机会 '+Math.round(Math.min(.45,.12+.03*st)*100)+'%　范围更大':'<br>💪 满级后还能一直强化：每次伤害再 +20%'));
   if(lv<4){const c=T.L[lv].c;add(-Math.PI/2,'⬆️',c,gold<c?'no':'gold',()=>{if(gold<c){toast('金币不够（要 '+c+'）');snd('err');return}send({t:'up',s:i});closeRadial()},c)}
   else{const c=t[9];add(-Math.PI/2,'💪',c,gold<c?'no':'gold',()=>{if(gold<c){toast('金币不够（强化要 '+c+'）');snd('err');return}send({t:'star',s:i})},c)}
   if(own==ME){const back=Math.round(t[6]*(t[7]<80?1:.6));add(Math.PI/2,'💰',0,'sell',()=>{ask('卖掉这个'+T.n+'？拿回 '+back+' 金币',[['💰 卖掉','g2',()=>{send({t:'sell',s:i});closeRadial()}],['取消','g4',null]])},'+'+back)}

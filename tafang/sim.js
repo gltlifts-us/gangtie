@@ -130,7 +130,7 @@ function findTgt(G,s,T,L,pref){const c=tc(s),rg=L.rg;let best=null,bl=1e9,alt=nu
  for(const e of G.en){if(e.dead||(EN[e.k].fly&&!T.air))continue;if(hyp(c.x,c.y,e.x,e.y)>rg+EN[e.k].r*.5)continue;const l=left(G,e);
   if(pref&&e.sT>.35){if(l<al){al=l;alt=e}continue}if(l<bl){bl=l;best=e}}
  return best||alt}
-function effL(t){const L0=TW[t.type].L[t.lvl-1];if(!t.st)return L0;const M=Math.pow(1.2,t.st);const L=Object.assign({},L0,{d:[L0.d[0]*M,L0.d[1]*M],rg:L0.rg+Math.min(60,4*t.st)});if(L0.hp)L.hp=Math.round(L0.hp*M);return L}
+function effL(t){const L0=TW[t.type].L[t.lvl-1];if(!t.st)return L0;const M=Math.pow(1.2,t.st);const L=Object.assign({},L0,{d:[L0.d[0]*M,L0.d[1]*M],rg:L0.rg+Math.min(60,4*t.st)});if(L0.hp)L.hp=Math.round(L0.hp*M);if(t.type=='frost'){const n=t.st;L.slow=Math.min(.85,L0.slow+.03*n);L.ar=L0.ar+Math.min(45,5*n);L.fz=Math.min(.45,.12+.03*n);L.fzT=Math.min(2.6,1.3+.12*n);L.sT=Math.min(3,1.6+.12*n)}return L}
 function starCost(t){return Math.round(TW[t.type].L[3].c*.8*Math.pow(1.35,t.st||0))}
 function stepTowers(G,dt){for(let si=0;si<G.slots.length;si++){const s=G.slots[si],t=s.t;if(!t)continue;const T=TW[t.type],L=effL(t);
   if(t.type=='barracks'){barracks(G,si,s,t,L,dt);continue}
@@ -138,7 +138,7 @@ function stepTowers(G,dt){for(let si=0;si<G.slots.length;si++){const s=G.slots[s
   t.cd=L.rt;const c=tc(s);t.ang=Math.atan2(e.y-c.y,e.x-c.x);const base={id:G.nid++,own:t.own,x:c.x,y:c.y-14,tid:e.id,tx:e.x,ty:e.y,lvl:t.lvl};
   if(t.type=='archer'){let d=rr(L.d),dt2='p';if(t.lvl==4){dt2='t';if(Math.random()<.18){d*=2.5;base.crit=1}}G.pr.push(Object.assign(base,{k:'arrow',v:640,dmg:d,dt:dt2}));fx(G,{k:'snd',s:'shoot'})}
   else if(t.type=='mage'){G.pr.push(Object.assign(base,{k:'bolt',v:470,dmg:rr(L.d),dt:'m',chain:t.lvl==4?3:0}));fx(G,{k:'snd',s:'zap'})}
-  else if(t.type=='frost'){G.pr.push(Object.assign(base,{k:'ice',v:500,dmg:rr(L.d),dt:'m',ar:L.ar,slow:L.slow,frz:t.lvl==4}));fx(G,{k:'snd',s:'ice'})}
+  else if(t.type=='frost'){G.pr.push(Object.assign(base,{k:'ice',v:500,dmg:rr(L.d),dt:'m',ar:L.ar,slow:L.slow,frz:t.lvl==4,fz:L.fz||.12,fzT:L.fzT||1.3,sT:L.sT||1.6}));fx(G,{k:'snd',s:'ice'})}
   else if(t.type=='cannon'){const n=t.lvl==4?3:1;for(let i=0;i<n;i++){const tt=.75+i*.12,a=at(G.paths[e.p],e.d+e.spd*(1-e.sF)*(e.blk||e.frz>0?0:1)*tt);
     let tx=a.x-a.dy*e.ox,ty=a.y+a.dx*e.ox;if(i){tx+=(Math.random()*2-1)*34;ty+=(Math.random()*2-1)*34}
     G.pr.push({id:G.nid++,k:'shell',own:t.own,sx:c.x,sy:c.y-18,x:c.x,y:c.y-18,tx,ty,T:tt,t:0,dmg:rr(L.d),dt:'p',ar:L.ar})}fx(G,{k:'snd',s:'cannon'})}}}
@@ -174,7 +174,7 @@ function stepProj(G,dt){for(const p of G.pr){if(p.done)continue;
  G.pr=G.pr.filter(p=>!p.done)}
 function hit(G,p,e){
  if(p.k=='ice'){fx(G,{k:'frost',x:p.tx|0,y:p.ty|0,r:p.ar});for(const o of G.en){if(o.dead)continue;if(hyp(o.x,o.y,p.tx,p.ty)>p.ar+EN[o.k].r*.5)continue;
-   o.sF=Math.max(o.sF,p.slow*(EN[o.k].boss?.6:1));o.sT=1.6;if(p.frz&&!EN[o.k].boss&&Math.random()<.12){o.frz=1.3;fx(G,{k:'frz',x:o.x|0,y:o.y|0})}hurt(G,o,p.dmg,'m',p.own)}return}
+   o.sF=Math.max(o.sF,p.slow*(EN[o.k].boss?.6:1));o.sT=Math.max(o.sT,p.sT||1.6);if(p.frz&&!EN[o.k].boss&&Math.random()<(p.fz||.12)){o.frz=p.fzT||1.3;fx(G,{k:'frz',x:o.x|0,y:o.y|0})}hurt(G,o,p.dmg,'m',p.own)}return}
  if(!e)return;
  if(p.k=='arrow'){hurt(G,e,p.dmg,p.dt,p.own);if(p.crit)fx(G,{k:'crit',x:e.x|0,y:e.y|0,n:Math.round(p.dmg)});return}
  if(p.k=='bolt'){hurt(G,e,p.dmg,'m',p.own);fx(G,{k:'zap',x:e.x|0,y:e.y|0});
