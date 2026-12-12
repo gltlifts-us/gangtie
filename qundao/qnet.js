@@ -35,8 +35,8 @@
     peer.on('open',()=>{if(!isHost)connect();resolve(room)});
     peer.on('connection',c=>{if(!isHost){c.close();return}const t=setTimeout(()=>{if(!c.open&&!dead&&!(!!Q().on))st('⚠️ 有人想加入，但网络直连失败，进不来。房间号：'+name.replace('qdzb-','')+'（可以试试都连同一个 Wi-Fi）')},20000);
       c.on('open',()=>{clearTimeout(t);const old=conns.get(c.peer);conns.set(c.peer,c);if(old&&old!==c)try{old.close()}catch(e){}wire(c);peerEv('joined',c.peer)})});
-    peer.on('error',err=>{const t=err&&err.type;if(t==='peer-unavailable'&&!isHost){if(everJoined)return;if(++tries<40)timer=setTimeout(connect,2000);return}
-      if(t==='unavailable-id'||t==='network'||t==='server-error'||t==='socket-error'||t==='browser-incompatible'||t==='ssl-unavailable'){if(!room._ok){reject(err);return}}console.warn('peer error',t)});
+    peer.on('error',err=>{const t=err&&err.type;if(t==='peer-unavailable'&&!isHost){if(everJoined)return;if(++tries<40)timer=setTimeout(connect,2000);else st('⚠️ 找不到房间 '+name.replace('qdzb-','')+'：房主的页面要一直开着（别切到别的软件），房间号别输错，然后再点“加入”');return}
+      if(t==='unavailable-id'||t==='network'||t==='server-error'||t==='socket-error'||t==='browser-incompatible'||t==='ssl-unavailable'){if(!room._ok||!peer.open){if(t!=='unavailable-id'){dead=true;try{peer.destroy()}catch(e){}}reject(err);return}}console.warn('peer error',t)});
     peer.on('disconnected',()=>{if(!dead)try{peer.reconnect()}catch(e){}});
     const room={name,_ok:false,
       emit:async(topic,data)=>{const m={topic,data};const snap=topic==='s';
@@ -48,8 +48,10 @@
       onPeers:f=>{P.push(f);return()=>{}},presence:async()=>{},peers:()=>[],connected:()=>!peer.disconnected,onConnection:()=>()=>{},
       leave:async()=>{dead=true;clearTimeout(timer);try{peer.destroy()}catch(e){}}};
     room._peer=peer;setTimeout(()=>{room._ok=true},100);
-    setTimeout(()=>{if(!peer.open&&!dead){reject(new Error('timeout'))}},15000);
+    setTimeout(()=>{if(!peer.open&&!dead){dead=true;try{peer.destroy()}catch(e){}reject(new Error('timeout'))}},25000);
   })}
-  const room={join:mkRoom,emit:async()=>{},on:()=>()=>{},onPeers:()=>()=>{},connected:()=>true};
+  // 连联网服务器：连不上自动再试，最多 4 次（国内网络有时要多试几次）
+  const join=async name=>{let last;for(let i=1;i<=4;i++){if(i>1)st('🌐 联网服务器没连上，正在第 '+i+' 次重试…（别关页面）');try{return await mkRoom(name)}catch(e){last=e;if(e&&e.type==='unavailable-id')throw e;await new Promise(r=>setTimeout(r,1500))}}throw last};
+  const room={join,emit:async()=>{},on:()=>()=>{},onPeers:()=>()=>{},connected:()=>true};
   window.claude={use:async n=>n==='room'&&window.Peer?room:null};
 })();

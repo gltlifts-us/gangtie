@@ -115,7 +115,7 @@ select{background:#0e3354;border:1px solid var(--line);border-radius:10px;paddin
 .dlg .btns button{background:rgba(255,255,255,.1);border:1px solid var(--line);border-radius:12px;padding:12px;font-weight:700;font-size:17px}
 .dlg .rk{display:flex;gap:8px;align-items:center;padding:3px 0}
 @media (max-height:430px){#tech{padding:6px 8px 6px}:root{--rw:112px}#mini{width:96px;height:96px}#side{top:calc(var(--st) + 108px);width:96px;gap:4px}.hb{min-height:34px;padding:3px 8px}}
-</style><script src="turn.js?v=4"></script><script src="peerjs.min.js"></script><script src="qnet.js?v=2"></script>
+</style><script src="turn.js?v=4"></script><script src="peerjs.min.js"></script><script src="qnet.js?v=3"></script>
 </head><body>
 <canvas id="cv"></canvas>
 
@@ -785,11 +785,11 @@ function myNm(){return($('#nmIn').value||'').trim().slice(0,6)||(NET.role=='host
 const okM=m=>m&&!(m.isMe||m.sameTab);
 async function leaveRoom(){clearInterval(NET.lT);clearInterval(NET.sT);clearInterval(NET.pT);NET.rtt=0;NET.si=0;if(NET.room)try{await NET.room.leave()}catch(e){}NET.room=null;NET.role=null;NET.on=false;NET.guests=[];NET.list=[];NET.joined=0;NET.hostPeer=null}
 async function hostRoom(){if(!roomNS)return renderSetup();audio();await leaveRoom();NET.role='host';NET.code=String(1000+Math.floor(Math.random()*9000));netNote('正在开房间…');renderSetup();
- try{NET.room=await roomNS.join('qdzb-'+NET.code)}catch(e){NET.role=null;netNote('开房间失败，再点一次试试');return renderSetup()}
+ try{NET.room=await roomNS.join('qdzb-'+NET.code)}catch(e){NET.role=null;netNote(viaPeer()?'连不上联网服务器（自动试了 4 次）。换个网络再试：Wi-Fi 换手机流量，或流量换 Wi-Fi':'开房间失败，再点一次试试');return renderSetup()}
  wireRoom();NET.lT=setInterval(lobbyTick,1000);lobbyTick();netNote(`房间号 ${NET.code}　让弟弟在他手机上输入这个号码，点“加入”`)}
 async function joinRoom(){const code=($('#codeIn').value||'').replace(/\D/g,'');if(code.length!=4)return netNote('请输入 4 位房间号');if(!roomNS)return renderSetup();audio();await leaveRoom();
  NET.role='guest';NET.code=code;netNote('正在找房间 '+code+' …');renderSetup();
- try{NET.room=await roomNS.join('qdzb-'+code)}catch(e){NET.role=null;netNote('连不上，检查房间号再试');return renderSetup()}
+ try{NET.room=await roomNS.join('qdzb-'+code)}catch(e){NET.role=null;netNote(viaPeer()?'连不上联网服务器（自动试了 4 次）。换个网络再试：Wi-Fi 换手机流量，或流量换 Wi-Fi':'连不上，检查房间号再试');return renderSetup()}
  wireRoom();const hi=()=>{if(!NET.on)netEmit('hello',{tok:NET.tok,emp:cfg.you,nm:myNm()})};NET.lT=setInterval(hi,1000);hi();NET.pT=setInterval(()=>netEmit('pg',{tok:NET.tok,t:performance.now(),r:Math.round(NET.rtt||0)}),2000)}
 function lobbyList(){return[{nm:myNm(),emp:cfg.you,host:1},...NET.guests.map(g=>({nm:g.nm,emp:g.emp}))]}
 function lobbyTick(){if(NET.role!='host')return;const n0=NET.guests.length,now=Date.now();if(!NET.on)NET.guests=NET.guests.filter(g=>now-g.seen<9000);
