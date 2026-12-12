@@ -112,7 +112,8 @@ html,body{margin:0;height:100%;overflow:hidden;background:#24402a;color:#fff;fon
     <div class="help"><b>怎么玩：</b>金币会自己慢慢涨；派兵站到地图上的<b>金矿旗</b>旁边，就能占下来，每个金矿一直给你钱。<br>
     点“框兵”后用手指画框选兵，或者点左边“全选”；再点地面，兵就走过去，路上碰到敌人会自己打。点敌人＝集中打它。<br>
     “拖地图”模式下手指拖动看别处，两根手指能放大缩小；点右上角小地图也能跳过去。</div>
-    <div class="row"><button class="b big" id="go">开始打仗（和电脑打）</button></div>
+    <div class="row"><button class="b big" id="go">开始打仗（和电脑打）</button><button class="b big gray" id="loadBtn" hidden>读档</button></div>
+    <p id="loadInfo" class="nstat"></p>
     <div id="netbox" hidden>
       <h3 class="lb">5. 联网：和别的手机一起玩</h3>
       <p>每部手机都打开这个游戏、先选好自己的国家。一个人点“开房间”，把房间号告诉别人；别人输入房间号点“加入”。</p>
@@ -147,7 +148,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#24402a;color:#fff;fon
   <div class="card">
     <h2>菜单</h2>
     <p id="pausemsg"></p>
-    <div class="row"><button class="b big" id="resume">继续</button><button class="b big gray" id="restart">回到开始画面</button><button class="b big gray" id="kSnd">声音开</button></div>
+    <div class="row"><button class="b big" id="resume">继续</button><button class="b big" id="saveBtn">存档</button><button class="b big gray" id="restart">回到开始画面</button><button class="b big gray" id="kSnd">声音开</button></div>
   </div>
 </div>
 
@@ -331,8 +332,9 @@ function soloCfg(){
   if(coop)pl.push({team:1,c:rest[1],human:0,ci:3});
   return{players:pl,msize,diff,map:mapK,sg:sgK,seed:(Math.random()*1e9)|0};
 }
+let CFG=null;const SAVEK='yongzhe-save-v1';
 function newGame(cfg){
-  rnd=mulberry(cfg.seed);
+  CFG=cfg;rnd=mulberry(cfg.seed);
   msize=cfg.msize;diff=cfg.diff;mapK=MAPS[cfg.map]?cfg.map:'grass';
   MW=SIZE[msize].w;MH=SIZE[msize].h;
   P=cfg.players.map((q,i)=>mkP(q.team,CK.includes(q.c)?q.c:'lion',q.human?1:0,[0,1,2,3].includes(q.ci)?q.ci:i));
@@ -382,7 +384,7 @@ const avail=p=>ORDER.filter(ty=>okNeed(p,ty)).concat(C[p.c].sp);
 const costOf=(p,ty)=>(ty==='sword'&&p.c==='lion')?10:T[ty].cost;
 const hpOf=(p,ty)=>(ty==='shield'&&p.c==='forest')?255:T[ty].hp;
 const myB=(pi,k)=>G.b.filter(b=>b.pi===pi&&b.k===k&&b.done&&alive(b));
-const cap=p=>p.human?50:Math.round(DIFF[p.team?diff:'normal'].cap*(P.length>2?.8:1));
+const cap=p=>p.human?1000:Math.round(DIFF[p.team?diff:'normal'].cap*(P.length>2?.8:1));
 const count=pi=>G.u.filter(u=>u.pi===pi&&alive(u)).length;
 const names=t=>P.filter(p=>p.team===t).map(p=>C[p.c].n).join(' + ');
 function say(s){G.msg=s;G.ma=2.5;sfx('ding');}
@@ -412,16 +414,19 @@ function fxSounds(inV){
   for(const f of G.fx){if(f.snd||f.a<0||!inV(f))continue;f.snd=1;const key=f.k+','+Math.round(f.x/20)+','+Math.round(f.y/20);if(sndK.has(key))continue;sndK.set(key,now);sfx(f.k);}
   if(!(NET&&NET.role==='guest'))for(const p of G.p){if(p.snd||!inV(p))continue;p.snd=1;sfx(p.k==='ball'?'ball':p.k==='zap'?'zap':'shot');}
 }
+const GC=80;let UG=new Map();
+function buildGrid(){UG=new Map();for(const u of G.u){if(!alive(u))continue;const k=Math.floor(u.x/GC)*4096+Math.floor(u.y/GC);let a=UG.get(k);if(!a)UG.set(k,a=[]);a.push(u);}}
+function eachNear(x,y,r,f){const c0=Math.floor((x-r)/GC),c1=Math.floor((x+r)/GC),r0=Math.floor((y-r)/GC),r1=Math.floor((y+r)/GC);for(let cx=c0;cx<=c1;cx++)for(let cy=r0;cy<=r1;cy++){const a=UG.get(cx*4096+cy);if(a)for(const u of a)f(u);}}
 function enemiesNear(team,x,y,r){
   const out=[];
-  for(const u of G.u)if(u.team!==team&&alive(u)&&Math.hypot(u.x-x,u.y-y)<=r)out.push(u);
+  eachNear(x,y,r,u=>{if(u.team!==team&&alive(u)&&Math.hypot(u.x-x,u.y-y)<=r)out.push(u);});
   for(const b of G.b)if(b.team!==team&&alive(b)&&Math.hypot(b.x-x,b.y-y)-b.r<=r)out.push(b);
   return out;
 }
 const canHit=(u,e)=>{if(T[u.ty].onlySea)return e.kind==='u'&&T[e.ty].cls==='sea';return e.kind!=='u'||!!T[u.ty].proj||!(T[e.ty].fly||T[e.ty].cls==='sea');};
 function nearestEnemy(u,r){
   let best=null,bd=1e9;
-  for(const e of G.u)if(e.team!==u.team&&alive(e)&&canHit(u,e)){const d=dist(u,e);if(d<bd&&d<=r){bd=d;best=e}}
+  eachNear(u.x,u.y,r,e=>{if(e.team!==u.team&&alive(e)&&canHit(u,e)){const d=dist(u,e);if(d<bd&&d<=r){bd=d;best=e}}});
   if(!best)for(const e of G.b)if(e.team!==u.team&&alive(e)){const d=dist(u,e)-e.r;if(d<bd&&d<=r){bd=d;best=e}}
   return best;
 }
@@ -612,6 +617,7 @@ function aiThink(pi,dt){
 
 /* ---------- 每一帧 ---------- */
 function step(dt){
+  buildGrid();
   G.t+=dt;G.ma=Math.max(0,G.ma-dt);
   P.forEach((p,i)=>{
     const g=p.human?1:p.team?DIFF[diff].g:DIFF.normal.g,own=G.m.filter(m=>m.owner===i).length;
@@ -667,11 +673,12 @@ function step(dt){
       u.walk+=dt*sp/9;if(Math.abs(mx)>.2)u.dir=mx>0?1:-1;}
   }
   /* 互相挤开、别钻进房子 */
-  const us=G.u.filter(alive);
+  const us=G.u.filter(alive);buildGrid();
   for(let i=0;i<us.length;i++){
     const a=us[i];a.sx=a.x;a.sy=a.y;if(T[a.ty].fly){a.x=Math.max(10,Math.min(MW-10,a.x));a.y=Math.max(20,Math.min(MH-10,a.y));continue;}
-    for(let j=i+1;j<us.length;j++){
-      const b=us[j];if(T[b.ty].fly||(T[a.ty].cls==='sea')!==(T[b.ty].cls==='sea'))continue;
+    const nb=[];eachNear(a.x,a.y,40,b=>{if(b.id>a.id)nb.push(b);});
+    for(const b of nb){
+      if(T[b.ty].fly||(T[a.ty].cls==='sea')!==(T[b.ty].cls==='sea'))continue;
       const dx=b.x-a.x,dy=b.y-a.y,rr=rad(a)+rad(b)-2;
       if(Math.abs(dx)>rr||Math.abs(dy)>rr)continue;
       const d=Math.hypot(dx,dy)||.01;
@@ -1158,7 +1165,7 @@ function buildBar(){
   bar.querySelectorAll('[data-bk]').forEach(b=>{btns['b_'+b.dataset.bk]=b;b.onclick=()=>{if(!playing())return;const k=b.dataset.bk;if(pend&&(pend.b===k||(k==='mine'&&pend.mine))){pend=null;return;}if(!okNeed(me,k)){say('要先升'+TECH.find(t=>t.k===NEED[k][0]).n);return;}if(k==='mine'){if(me.gold<MINE.cost){say('金币不够');return;}pend={mine:1};return;}if(me.gold<B[k].cost){say('金币不够');return;}pend={b:k};const h=P[ME].home;if(alive(h)&&!G.b.some(x=>x.pi===ME&&Math.abs(x.x-(camX+CW/Z/2))<400&&Math.abs(x.y-(camY+CH/Z/2))<300))centerOn(h.x,h.y);}});
   bar.querySelectorAll('[data-m]').forEach(b=>{btns[b.dataset.m]=b;b.onclick=()=>{if(!playing())return;const k=b.dataset.m;if(pend&&pend.m===k){pend=null;return;}if(me.mcd[k]>0){say('魔法还在冷却');return;}pend={m:k};}});
   $('tbtn').onclick=openTech;
-  $('pbtn').onclick=()=>{if(G.over)return;if(!NET)paused=true;$('pausemsg').textContent=NET?'联网的时候游戏不会停，别人还在打。':'';$('pauseov').hidden=false;};
+  $('pbtn').onclick=()=>{if(G.over)return;if(!NET)paused=true;$('pausemsg').textContent=NET?'联网的时候游戏不会停，别人还在打。':'游戏停住了。';$('saveBtn').hidden=!!NET;$('pauseov').hidden=false;};
 }
 function updBar(){
   const me=P[ME],av=avail(me);
@@ -1364,6 +1371,32 @@ function netStatus2(s){$('nstat').textContent=s;}
 $('lstart').onclick=()=>{if(NET&&NET.role==='host')hostStart();};
 $('lleave').onclick=()=>{leaveNet();$('lobby').hidden=true;$('start').hidden=false;};
 
+/* ---------- 存档 ---------- */
+function saveGame(){
+  if(NET){return '联网的时候不能存档';}
+  if(!G||G.over)return '这局已经结束了';
+  const strip=u=>{const o={};for(const k in u){if(k==='tgt'||k==='path'||k==='src'||k==='sx'||k==='sy')continue;o[k]=u[k];}return o;};
+  const data={v:1,when:Date.now(),cfg:CFG,t:G.t,uid,cht:G.cht,
+    P:P.map(p=>{const o={};for(const k in p){if(k==='home'||k==='tp'||k==='bp')continue;o[k]=p[k];}o.homeId=p.home.id;return o;}),
+    u:G.u.filter(alive).map(strip),b:G.b.map(strip),m:G.m,mines:G.mines,chests:G.chests};
+  try{localStorage.setItem(SAVEK,JSON.stringify(data));}catch(e){return '存档失败（这个浏览器不让存）';}
+  return '存好了！下次在开始画面点“读档”';
+}
+function readSave(){try{const s=localStorage.getItem(SAVEK);return s?JSON.parse(s):null;}catch(e){return null;}}
+function loadGame(){
+  const d=readSave();if(!d||!d.cfg)return false;
+  leaveNet();ME=0;tab='u';newGame(d.cfg);
+  G.t=d.t;G.cht=d.cht||40;G.u=d.u||[];G.b=d.b||[];G.m=d.m||G.m;G.mines=d.mines||[];G.chests=d.chests||[];
+  for(const u of G.u){u.tgt=null;u.path=null;if(u.dest&&TER){const dd=u.dest;u.dest=null;setDest(u,dd.x,dd.y);}}
+  P.forEach((p,i)=>{const o=d.P[i]||{};const tp=p.tp,bp=p.bp;Object.assign(p,o);p.tp=tp;p.bp=bp;p.home=G.b.find(b=>b.id===o.homeId)||G.b.find(b=>b.pi===i&&b.k==='castle')||p.home;});
+  uid=Math.max(d.uid||0,...G.u.map(u=>u.id),...G.b.map(b=>b.id))+1;
+  const h=P[ME].home;centerOn(h.x+(P[ME].team?-200:200),h.y);buildBar();
+  return true;
+}
+function showLoad(){const d=readSave();$('loadBtn').hidden=!d;if(d){const t=new Date(d.when),m=Math.floor(d.t/60);$('loadInfo').textContent=`有一个存档：${t.getMonth()+1}月${t.getDate()}日 ${t.getHours()}:${String(t.getMinutes()).padStart(2,'0')} 存的，打了 ${m} 分钟，${(DIFF[d.cfg.diff]||DIFF.normal).n}`;}else $('loadInfo').textContent='';}
+$('saveBtn').onclick=()=>{$('pausemsg').textContent=saveGame();showLoad();};
+$('loadBtn').onclick=()=>{if(loadGame()){$('start').hidden=true;paused=false;say('读档成功，接着打！');}else $('loadInfo').textContent='读档失败';};
+
 /* ---------- 开始界面 ---------- */
 function ctyCard(k,cls){const c=C[k];return `<button class="cty ${cls}" data-c="${k}"><b>${c.n}</b><small>特色兵：${c.sp.map(s=>T[s].n).join('、')}</small><small>${c.tr}</small></button>`;}
 function opts(id,obj,cur,set){$(id).innerHTML=Object.entries(obj).map(([k,v])=>`<button class="b big ${k===cur?'sel':''}" data-o="${k}">${typeof v==='string'?v:v.n}</button>`).join('');$(id).querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>{set(b.dataset.o);renderStart();});}
@@ -1381,8 +1414,8 @@ function renderStart(){
 }
 $('tclose').onclick=()=>{$('techov').hidden=true;if(!NET)paused=false;};
 $('resume').onclick=()=>{$('pauseov').hidden=true;if(!NET)paused=false;};
-$('restart').onclick=()=>{$('pauseov').hidden=true;leaveNet();paused=true;$('start').hidden=false;};
-$('again').onclick=()=>{$('endov').hidden=true;if(NET&&!NET.dead){NET.cfg=null;NET.slotOf=new Map();$('lobby').hidden=false;renderLobby();return;}leaveNet();paused=true;$('start').hidden=false;};
+$('restart').onclick=()=>{$('pauseov').hidden=true;leaveNet();paused=true;showLoad();$('start').hidden=false;};
+$('again').onclick=()=>{$('endov').hidden=true;if(NET&&!NET.dead){NET.cfg=null;NET.slotOf=new Map();$('lobby').hidden=false;renderLobby();return;}leaveNet();paused=true;showLoad();$('start').hidden=false;};
 $('go').onclick=()=>{tab='u';ME=0;leaveNet();newGame(soloCfg());$('start').hidden=true;paused=false;say('先派兵去占金矿，再盖兵营！');};
 
 let tick=0;
@@ -1391,7 +1424,7 @@ function loop(ts){
   if(G){
     if(!paused){
       if(NET&&NET.role==='guest'){if(NET.cfg)guestTick(dt);}
-      else if(!G.over){step(dt);if(NET){NET.acc+=dt;if(NET.acc>=.2){NET.acc=0;sendSnap();}}}
+      else if(!G.over){step(dt);if(NET){NET.acc+=dt;if(NET.acc>=Math.max(.2,(Math.ceil(G.u.length/90)+1)*.06)){NET.acc=0;sendSnap();}}}
       keyPan(dt);
     }
     for(const f of LFX)f.a+=dt;LFX=LFX.filter(f=>f.a<f.d);
@@ -1400,7 +1433,7 @@ function loop(ts){
   requestAnimationFrame(loop);
 }
 window.__dbg={step:dt=>step(dt),get G(){return G},get P(){return P},train,build,order,castMagic,upgrade,doAct,sendSnap,onSU,onSB,newGame,get NET(){return NET},set NET(v){NET=v},set ME(v){ME=v},UM,BM};
-renderStart();fit();newGame(soloCfg());paused=true;requestAnimationFrame(loop);
+renderStart();fit();newGame(soloCfg());paused=true;showLoad();requestAnimationFrame(loop);
 (async()=>{
   try{ROOM=window.claude&&window.claude.use?await window.claude.use('room'):null;}catch(e){ROOM=null;}
   $('netbox').hidden=false;
